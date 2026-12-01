@@ -74,6 +74,8 @@ W('tree-data.js', f'const TREE = {J(TREE)};\nconst SECTION_NAMES = {J(SN)};\ncon
 W('context-data.js', f'const CONTEXT = {J(CONTEXT)};\n')
 W('people-data.js', 'const PEOPLE = {\n' + ''.join(PEOPLE) + '};\n')
 W('rashi-data.js', f'const RASHI_AT = {J(RASHI)};\n')
-W('explain-data.js', 'const EXPLAIN = {};\nconst EXPLAIN_TITLE = {};\n')
+EX, EXT = {}, {}
+for m in mods: EX.update(getattr(m, 'EXPLAIN', {})); EXT.update(getattr(m, 'EXPLAIN_TITLE', {}))
+W('explain-data.js', f'const EXPLAIN = {J(EX)};\nconst EXPLAIN_TITLE = {J(EXT)};\n')
 W('psuk-data.js', f'const PSUK = {J(PS)};\nconst PSUK_OF = {J(PS_OF)};\n')
 print('ok', ', '.join(f'{m.REF}: {sum(len(s["beats"]) for s in m.S)} שלבים' for m in mods))
