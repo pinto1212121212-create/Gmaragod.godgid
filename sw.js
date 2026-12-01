@@ -2,16 +2,19 @@
 // קוד ונתונים (html/js/css): קודם מהרשת (תמיד הגרסה החדשה), ואם אין רשת — מהשמור.
 // תמונות (צילומי דף, איורים, אייקונים): קודם מהשמור, כי הן כמעט לא משתנות; מתעדכנות ברקע.
 // שינוי גדול במבנה, או שינוי של תמונה קיימת (חיתוך מחדש, שינוי מספור קטעים)? מעלים את VERSION — אחרת הטלפון יציג את התמונה הישנה מהשמור.
-const VERSION = 'v113';
+const VERSION = 'v114';
 const CORE = ['./', 'index.html', 'taanit.html', 'tree.html', 'words.html', 'hitbodedut.html', 'theme.css', 'vip.css', 'prefs.js', 'loader.js', 'explain.js', 'fonts/gm2.ttf',
-  'data/common.js', 'data/taanit/index.js', 'data/taanit/words.js', 'manifest.webmanifest', 'icons/icon-192.png'];
+  'data/common.js', 'data/taanit/index.js', 'data/taanit/words.js', 'manifest.webmanifest', 'icons/icon-192.png',
+  // מסכת מגילה (על הצילום של הדף עצמו)
+  'megillah.html', 'tree-megillah.html', 'data/megillah/index.js'];
+const MEG = ['2b'];   // הדפים הבנויים במגילה
 // רשימת הדפים הבנויים — מהמפה של המסכת (MAS), כך שאין צורך לעדכן כאן כשמוסיפים דף
 let PAGES = []; try { importScripts('data/taanit/index.js'); PAGES = MAS.refs; } catch (e) {}
 self.addEventListener('install', e => {
   e.waitUntil(caches.open('core-' + VERSION).then(c => c.addAll(CORE)).then(() => self.skipWaiting()));
   caches.open('img-' + VERSION).then(c => Promise.all(PAGES.map(p => c.add('taanit-img/' + p + '-full.jpg' + (MAS.iv && MAS.iv[p] ? '?i=' + MAS.iv[p] : '')).catch(() => {}))));
   // התוכן של כל דף (taanit-data/ + data/<מסכת>/) — נשמר מראש ברקע, כדי שכל הדפים ייפתחו גם בלי אינטרנט
-  caches.open('core-' + VERSION).then(c => Promise.all(PAGES.flatMap(p => ['taanit-data/' + p + '.js', 'data/taanit/' + p + '.js']).map(u => c.add(u).catch(() => {}))));
+  caches.open('core-' + VERSION).then(c => Promise.all(PAGES.flatMap(p => ['taanit-data/' + p + '.js', 'data/taanit/' + p + '.js']).concat(MEG.flatMap(p => ['megillah-data/' + p + '.js', 'data/megillah/' + p + '.js'])).map(u => c.add(u).catch(() => {}))));
 });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => !k.endsWith(VERSION)).map(k => caches.delete(k))))

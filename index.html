@@ -14,10 +14,11 @@
 // קישורים ישנים (index.html#42b) היו של זבחים — מעבירים אותם לשם
 if (/^#\d+[ab]$/.test(location.hash)) location.replace('zevachim.html' + location.hash);
 // 📖 כניסה לאפליקציה (מסך הבית בטלפון) — ישר לדף המלא, במקום שעצרו בו (המשתמש: ״איך שאני נכנס לאפליקציה הדף המלא יופיע״)
-else if (/[?&]source=app\b/.test(location.search)) { let h = ''; try { const pl = JSON.parse(localStorage.getItem('gemara:taanit') || 'null');
+else if (/[?&]source=app\b/.test(location.search)) { let h = '', m = 'taanit'; try { if (localStorage.getItem('gemara:last') === 'megillah') m = 'megillah';
+  const pl = JSON.parse(localStorage.getItem('gemara:' + m) || 'null');
   if (pl && /^\d+[ab]$/.test(pl.ref) && pl.tab !== 'tutorial') h = '#' + pl.ref + '-' + (pl.sceneIdx | 0) + (pl.bi > 0 ? '-' + (pl.bi | 0) : ''); } catch (e) {}
-  try { localStorage.setItem('gemara:last', 'taanit'); } catch (e) {}
-  location.replace('taanit.html' + h); }
+  try { localStorage.setItem('gemara:last', m); } catch (e) {}
+  location.replace(m + '.html' + h); }
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -175,6 +176,17 @@ else if (/[?&]source=app\b/.test(location.search)) { let h = ''; try { const pl 
     <div class="amudim" id="taanitAmudim"></div>
   </div>
 
+  <div class="m-card">
+    <div class="m-head"><div class="m-name">מגילה</div><div class="m-range">ב׳ ע״ב</div></div>
+    <p class="m-desc">לומדים על הצילום של הדף עצמו: כל שלב מסומן במילים המדויקות, עם רש״י, תוספות, מילה במילה ועץ הסוגיה.</p>
+    <div class="m-feat"><span>הדף המקורי</span><span>מילה במילה</span><span>רש״י</span><span>בתכלס</span><span>עץ הסוגיה</span></div>
+    <div class="m-acts">
+      <a class="btn pri" href="megillah.html#2b" onclick="go('megillah')">ללמוד</a>
+      <a class="btn sec" href="tree-megillah.html">עץ הסוגיה</a>
+    </div>
+    <div class="amudim" id="megAmudim"></div>
+  </div>
+
   <div class="m-card muted">
     <div class="m-head"><div class="m-name">זבחים</div><div class="m-range">מ״ב עד מ״ד</div></div>
     <p class="m-desc">הסבר מונפש, רש״י ותוספות לדפים מ״ב–מ״ג, ותרגום למ״ב–מ״ד. (עדיין במבנה הישן, בלי צילומי הדף.)</p>
@@ -197,7 +209,8 @@ else if (/[?&]source=app\b/.test(location.search)) { let h = ''; try { const pl 
 </div>
 <script>
 const AM = { '2a': 'ב׳ ע״א', '2b': 'ב׳ ע״ב', '3a': 'ג׳ ע״א', '3b': 'ג׳ ע״ב', '4a': 'ד׳ ע״א', '4b': 'ד׳ ע״ב', '5a': 'ה׳ ע״א', '5b': 'ה׳ ע״ב', '6a': 'ו׳ ע״א', '6b': 'ו׳ ע״ב', '7a': 'ז׳ ע״א', '7b': 'ז׳ ע״ב', '8a': 'ח׳ ע״א', '8b': 'ח׳ ע״ב', '9a': 'ט׳ ע״א', '9b': 'ט׳ ע״ב', '10a': 'י׳ ע״א', '10b': 'י׳ ע״ב', '11a': 'י״א ע״א', '11b': 'י״א ע״ב', '12a': 'י״ב ע״א' };
-const NAME = { taanit: 'תענית', zevachim: 'זבחים' };
+const NAME = { taanit: 'תענית', megillah: 'מגילה', zevachim: 'זבחים' };
+const AM_MEG = { '2b': 'ב׳ ע״ב' };
 function heb(n) { const o = ['', 'א', 'ב', 'ג', 'ד', 'ה', 'ו', 'ז', 'ח', 'ט'], t = ['', 'י', 'כ', 'ל', 'מ', 'נ', 'ס', 'ע', 'פ', 'צ'];
   if (n === 15) return 'ט״ו'; if (n === 16) return 'ט״ז'; if (n < 10) return o[n];
   const a = t[Math.floor(n / 10) % 10] + o[n % 10], h = n >= 100 ? 'ק' : ''; const s = h + a; return s.length > 1 ? s.slice(0, -1) + '״' + s.slice(-1) : s + '׳'; }
@@ -208,7 +221,7 @@ let last = null; try { last = localStorage.getItem('gemara:last'); } catch (e) {
 const place = last && read('gemara:' + last);
 if (place && place.ref) {
   const c = document.getElementById('continue');
-  c.href = last === 'zevachim' ? 'zevachim.html' : ('taanit.html' + (/^\d+[ab]$/.test(place.ref) && place.tab !== 'tutorial' ? `#${place.ref}-${(place.sceneIdx | 0)}${place.bi > 0 ? '-' + (place.bi | 0) : ''}` : ''));
+  c.href = last === 'zevachim' ? 'zevachim.html' : ((last === 'megillah' ? 'megillah.html' : 'taanit.html') + (/^\d+[ab]$/.test(place.ref) && place.tab !== 'tutorial' ? `#${place.ref}-${(place.sceneIdx | 0)}${place.bi > 0 ? '-' + (place.bi | 0) : ''}` : ''));
   document.getElementById('contTitle').textContent = `מסכת ${NAME[last] || ''} · דף ${refName(place.ref)}`;
   document.getElementById('contSub').textContent = place.tab === 'tutorial' ? 'איך לקרוא גמרא' : `קטע ${(place.sceneIdx | 0) + 1}${place.bi > 0 ? ` · שלב ${(place.bi | 0) + 1}` : ''} · ממשיכים בדיוק מאותה נקודה`;
   c.hidden = false;
@@ -231,6 +244,9 @@ const RD = read('gemara:read') || {};
 const pct = r => { const e = RD[r]; return e && e.n ? Math.min(100, Math.round(100 * (e.s || []).length / e.n)) : 0; };
 document.getElementById('taanitAmudim').innerHTML = Object.entries(AM).map(([r, n]) => { const p = pct(r);
   return `<a href="taanit.html#${r}" onclick="go('taanit')" class="${tp && tp.ref === r ? 'here' : ''}${p >= 100 ? ' done' : ''}" style="--p:${p}%"${p ? ` title="נלמדו ${p}%"` : ''}>${n}${p >= 100 ? ' ✓' : ''}</a>`; }).join('');
+{ const mp = read('gemara:megillah'), MR = read('gemara:megillah:read') || {};
+  document.getElementById('megAmudim').innerHTML = Object.entries(AM_MEG).map(([r, n]) => { const e = MR[r], p = e && e.n ? Math.min(100, Math.round(100 * (e.s || []).length / e.n)) : 0;
+    return `<a href="megillah.html#${r}" onclick="go('megillah')" class="${mp && mp.ref === r ? 'here' : ''}${p >= 100 ? ' done' : ''}" style="--p:${p}%">${n}${p >= 100 ? ' ✓' : ''}</a>`; }).join(''); }
 // 🔖 לאחרונה: 3 מקומות אחרונים (חוץ מ״המשך״)
 { const H = (read('gemara:hist') || []).filter(p => p && /^\d+[ab]$/.test(p.r) && AM[p.r]);
   const cur = tp && tp.ref, cs = tp && (tp.sceneIdx | 0);

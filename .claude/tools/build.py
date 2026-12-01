@@ -14,9 +14,18 @@ BEAT_LOC, DAF_SRC, WDICT, KEY_TERMS) נשאר ב־taanit.html.
 import hashlib, json, os, re, sys
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
-SRC = os.path.join(ROOT, '.claude', 'src', 'taanit.src.html')
-OUT = os.path.join(ROOT, 'taanit.html')
-DDIR = os.path.join(ROOT, 'taanit-data')
+# 📚 מסכת: GM_MAS (ברירת מחדל taanit). מסכת אחרת (למשל megillah) = הקוד של תענית + הנתונים מ־.claude/src/<מסכת>/
+# (page.src.html, tree-data.js, context-data.js, people-data.js, rashi-data.js, psuk-data.js, explain-data.js).
+# כך כל שינוי בקוד חל על כל המסכתות: build של תענית בונה בסוף גם את שאר המסכתות.
+MAS = os.environ.get('GM_MAS', 'taanit')
+MAS_CFG = {'taanit': {'name': 'תענית', 'last': (31, 'a')}, 'megillah': {'name': 'מגילה', 'last': (32, 'a')}}
+TSRC = os.path.join(ROOT, '.claude', 'src', 'taanit.src.html')
+if MAS == 'taanit':
+    SRC = TSRC
+else:
+    SRC = os.path.join(ROOT, '.claude', 'out', MAS + '.merged.src.html')
+OUT = os.path.join(ROOT, MAS + '.html')
+DDIR = os.path.join(ROOT, MAS + '-data')
 
 
 def scan_expr_end(s, i):
@@ -67,9 +76,72 @@ def obj_block(s, name):
     return i, j
 
 
+def merge():
+    """מסכת שאינה תענית: לוקחים את taanit.src.html, מוציאים ממנו את כל הנתונים של תענית, ומכניסים את הנתונים של המסכת."""
+    s = open(TSRC, encoding='utf-8').read()
+    D = open(os.path.join(ROOT, '.claude', 'src', MAS, 'page.src.html'), encoding='utf-8').read()
+    name, (last_d, last_a) = MAS_CFG[MAS]['name'], MAS_CFG[MAS]['last']
+    # 1. הקטעים של תענית (amudim[ref].X = ...)
+    pos = None; rx = re.compile(r"amudim\['\w+'\]\.(?:translation|rashi|tosafot|scenes) = ")
+    while True:   # אחד אחד מההתחלה (כמו בהמשך build) — יש ביטויים שהסורק מאחד
+        m = rx.search(s)
+        if not m: break
+        j = scan_expr_end(s, m.end()); s = s[:m.start()] + s[j:].lstrip('\n'); pos = m.start() if pos is None else pos
+    s = re.sub(r"for \(const \[i, cfg\] of \[\[.*?\]\]\) Object\.assign\(amudim\['(\w+)'\]\.scenes\[i\], cfg\);\n", '', s, flags=re.S)
+    for nm in ['MISHNA', 'PAIRS']:
+        a = f'Object.assign({nm}, {{'
+        while a in s:
+            i = s.index(a); j = scan_expr_end(s, i + len('Object.assign')); s = s[:i] + s[j:].lstrip('\n')
+    # 2. הקבועים: מהמסכת (או ריק)
+    def expr(src, nm):
+        a = f'const {nm} = '; i = src.index(a) + len(a); return i, scan_expr_end(src, i)
+    for nm in ['perakim', 'AMUD_NAME', 'PAGE_BOX', 'MG_START', 'WBW', 'PUNCT', 'TAKHLES', 'DAF_LINES', 'BEAT_SPAN', 'BEAT_LOC', 'DAF_SRC', 'MISHNA', 'PAIRS', 'ED_LINES', 'ED_GEO']:
+        i, j = expr(s, nm)
+        if f'const {nm} = ' in D: a, b = expr(D, nm); val = D[a:b]
+        else: val = ('new Set();' if nm == 'MG_START' else '{};')
+        s = s[:i] + val + s[j:]
+    # 3. ״זה מול זה״: השורות של המסכת
+    a = "for (const [ref, i, cfg] of [\n"; i = s.index(a) + len(a); j = s.index("]) Object.assign(amudim[ref].scenes[i], cfg);", i)
+    rows = ''
+    if a in D: i2 = D.index(a) + len(a); rows = D[i2:D.index("]) Object.assign(amudim[ref].scenes[i], cfg);", i2)]
+    s = s[:i] + rows + s[j:]
+    # 4. הקטעים של המסכת — במקום של הקטעים של תענית
+    blocks = []
+    for m in re.finditer(r"amudim\['\w+'\]\.(?:translation|rashi|tosafot|scenes) = ", D):
+        blocks.append(D[m.start():scan_expr_end(D, m.end())])
+    s = s[:pos] + '\n\n'.join(blocks) + '\n\n' + s[pos:]
+    # 5. רשימת הדפים, שמות ועיצוב
+    old = "for (let d = 2; d <= 31; d++) {\n  for (const a of ['a', 'b']) {\n    if (d === 31 && a === 'b') continue;"
+    assert old in s, 'stubs'
+    s = s.replace(old, f"for (let d = 2; d <= {last_d}; d++) {{\n  for (const a of ['a', 'b']) {{\n    if (d === {last_d} && a === 'b'{' && false' if last_a == 'b' else ''}) continue;")
+    for a, b in [('<title>תענית — אנימציה לכל המסכת</title>', f'<title>{name} — לימוד הגמרא</title>'),
+                 ("content: 'תענית · '", f"content: '{name} · '"), ('<small>מסכת</small>תענית', f'<small>מסכת</small>{name}'),
+                 ("'<b>תענית</b> · '", f"'<b>{name}</b> · '"), ('// PEREK DATA — מסכת תענית', f'// PEREK DATA — מסכת {name}'),
+                 ('taanit-data/', MAS + '-data/'), ("'gemara:taanit'", f"'gemara:{MAS}'"), ("localStorage.setItem('gemara:last', 'taanit')", f"localStorage.setItem('gemara:last', '{MAS}')"),
+                 ("'gemara:hist'", f"'gemara:{MAS}:hist'"), ("'gemara:read'", f"'gemara:{MAS}:read'"), ("'gemara:stars'", f"'gemara:{MAS}:stars'"),
+                 ('tree.html', f'tree-{MAS}.html'), ('\\/tree\\.html', f'\\/tree-{MAS}\\.html')]:
+        assert a in s, a; s = s.replace(a, b)
+    first = re.search(r"amudim\['(\w+)'\]", '\n'.join(blocks)).group(1)   # הדף הראשון שנבנה — ברירת המחדל בכניסה
+    a = "  ref: '4b',\n  sceneIdx"; assert a in s, 'state.ref'; s = s.replace(a, f"  ref: '{first}',\n  sceneIdx")
+    os.makedirs(os.path.dirname(SRC), exist_ok=True)
+    open(SRC, 'w', encoding='utf-8').write(s)
+
+
+def tree_page():
+    """tree-<מסכת>.html = העץ של תענית, עם המפה והקישורים של המסכת"""
+    t = open(os.path.join(ROOT, 'tree.html'), encoding='utf-8').read()
+    for a, b in [('data/taanit/', f'data/{MAS}/'), ('taanit.html', f'{MAS}.html')]:
+        assert a in t, a; t = t.replace(a, b)
+    t = t.replace('תענית', MAS_CFG[MAS]['name'])
+    open(os.path.join(ROOT, f'tree-{MAS}.html'), 'w', encoding='utf-8').write(t)
+
+
 def main():
     import subprocess
-    subprocess.run(['node', os.path.join(ROOT, '.claude', 'tools', 'build-pack.js')], check=True)
+    env = dict(os.environ)
+    if MAS != 'taanit':
+        merge(); env.update(GM_MAS=MAS, GM_MAS_NAME=MAS_CFG[MAS]['name'], GM_SRC_HTML=SRC, GM_SRC_DIR=os.path.join(ROOT, '.claude', 'src', MAS), GM_NO_COMMON='1')
+    subprocess.run(['node', os.path.join(ROOT, '.claude', 'tools', 'build-pack.js')], check=True, env=env)
     s = open(SRC, encoding='utf-8').read()
     bi = s.index('const BEAT_LOC = ') + len('const BEAT_LOC = ')
     refs = list(json.loads(s[bi:s.index(';\n', bi)]).keys())
@@ -120,8 +192,9 @@ def main():
         M = {k: PJ['MISHNA'][k] for v in P.values() for k in (v.get('a'), v.get('b')) if k in PJ['MISHNA']}
         parts[r].insert(0, 'Object.assign(MISHNA, ' + json.dumps(M, ensure_ascii=False) + ');\nObject.assign(PAIRS, ' + json.dumps(P, ensure_ascii=False) + ');')
     # תגיות הסקריפטים: במקום קבצי הנתונים הגדולים — המפה, המילון והטוען
-    vs = {f: hashlib.md5(open(os.path.join(ROOT, f), 'rb').read()).hexdigest()[:8] for f in ['data/common.js', 'data/taanit/index.js', 'loader.js', 'explain.js']}
-    new_tags = ''.join(f'<script src="{f}?v={vs[f]}"></script>\n' for f in ['data/common.js', 'data/taanit/index.js', 'loader.js', 'explain.js'])
+    TAGS = ['data/common.js', f'data/{MAS}/index.js', 'loader.js', 'explain.js']
+    vs = {f: hashlib.md5(open(os.path.join(ROOT, f), 'rb').read()).hexdigest()[:8] for f in TAGS}
+    new_tags = ''.join(f'<script src="{f}?v={vs[f]}"></script>\n' for f in TAGS)
     for t in ['tree-data.js', 'context-data.js', 'people-data.js', 'explain-data.js']:
         tag = f'<script src="{t}"></script>\n'
         if tag not in s: raise SystemExit('לא נמצא ' + tag)
@@ -144,7 +217,8 @@ def main():
     s = s.replace('<!-- ✳️ BUILD NOTE -->', '<!-- ✳️ הקובץ נוצר אוטומטית (.claude/tools/build.py). עורכים רק את המקור. -->')
     open(OUT, 'w', encoding='utf-8').write(s)
     # גרסה לפי תוכן בתגיות של שאר הדפים (tree/words/index), כדי שהטלפון לא יערבב קבצים ישנים וחדשים
-    for pg in ['tree.html', 'words.html', 'index.html']:
+    if MAS != 'taanit': tree_page()
+    for pg in ['tree.html', 'words.html', 'index.html'] + ([f'tree-{MAS}.html'] if MAS != 'taanit' else []):
         P = os.path.join(ROOT, pg); t = open(P, encoding='utf-8').read()
         def stamp(m):
             f = m.group(2)
@@ -153,7 +227,11 @@ def main():
         t2 = re.sub(r'(src)="((?:data/[\w/]+|loader|prefs|explain)\.js)(?:\?v=\w+)?"', stamp, t)
         if t2 != t: open(P, 'w', encoding='utf-8').write(t2)
     tot = sum(os.path.getsize(os.path.join(DDIR, f'{r}.js')) for r in refs)
-    print(f'taanit.html {len(s.encode()) // 1024}KB · taanit-data: {len(refs)} דפים, {tot // 1024}KB')
+    print(f'{MAS}.html {len(s.encode()) // 1024}KB · {MAS}-data: {len(refs)} דפים, {tot // 1024}KB')
+    if MAS == 'taanit':   # שאר המסכתות: אותו קוד, הנתונים שלהן
+        for m in sorted(MAS_CFG):
+            if m != 'taanit' and os.path.exists(os.path.join(ROOT, '.claude', 'src', m, 'page.src.html')):
+                subprocess.run([sys.executable, os.path.abspath(__file__)], check=True, env=dict(os.environ, GM_MAS=m))
 
 
 if __name__ == '__main__':

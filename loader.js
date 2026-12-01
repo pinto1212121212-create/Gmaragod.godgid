@@ -58,9 +58,10 @@ document.addEventListener('click', e => {
   setTimeout(() => { const it = [...document.querySelectorAll('.rsi')].find(x => x.dataset.rs === id && x.offsetParent); if (it) { it.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); it.classList.remove('flash'); void it.offsetWidth; it.classList.add('flash'); } }, 80);
 }, true);
 // כתובת צילום עם גרסה (MAS.iv) — כשמחליפים צילום, הטלפון מוריד את החדש ולא מציג את השמור
-const imgUrl = (ref, part) => `taanit-img/${ref}-${part}.jpg${typeof MAS !== 'undefined' && MAS.iv && MAS.iv[ref] ? '?i=' + MAS.iv[ref] : ''}`;
+const imgUrl = (ref, part) => `${typeof MAS !== 'undefined' && MAS.id ? MAS.id : 'taanit'}-img/${ref}-${part}.jpg${typeof MAS !== 'undefined' && MAS.iv && MAS.iv[ref] ? '?i=' + MAS.iv[ref] : ''}`;
 // 📜 דפים במהדורה שלנו: אין בהם צילום של שום הוצאה — רק טקסט מעומד אצלנו (המשתמש: ״כל דף שאתה מתקן — תוריד את הדף של ווגשל לגמרי״)
-const EDITION = new Set(['2a', '2b', '3a', '3b', '4a', '4b', '5a', '5b', '6a', '6b', '7a', '7b', '8a', '8b', '9a', '9b', '10a', '10b', '11a', '11b', '12a']);
+// רק בתענית: במסכתות האחרות עובדים על הצילום של הדף עצמו (המשתמש, מגילה ב:: ״תשאיר את הדף המקורי״)
+const EDITION = new Set((typeof MAS !== 'undefined' && MAS.id && MAS.id !== 'taanit') ? [] : ['2a', '2b', '3a', '3b', '4a', '4b', '5a', '5b', '6a', '6b', '7a', '7b', '8a', '8b', '9a', '9b', '10a', '10b', '11a', '11b', '12a']);
 const edTxt = t => (t || '').replace(/[\u0591-\u05C7]/g, '').replace(/\s*\([^()]*,[^()]*\)/g, '').replace(/\s*\((ממשיך|ההמשך)[^)]*\)/g, '');
 const masHas = ref => typeof MAS !== 'undefined' && MAS.refs.includes(ref);
 

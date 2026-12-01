@@ -6,9 +6,11 @@
 //   data/<מסכת>/words.js    — המאגר של לימוד המילים, מחושב מראש (words.html לא צריך לטעון את כל הדפים)
 //   .claude/out/pairs.json  — MISHNA/PAIRS (build.py מחלק אותם לפי דף)
 const fs = require('fs'), path = require('path'), vm = require('vm'), crypto = require('crypto');
-const ROOT = path.resolve(__dirname, '..', '..'), SRC = path.join(ROOT, '.claude', 'src');
-const MAS = 'taanit', MAS_NAME = 'תענית';
-const html = fs.readFileSync(path.join(SRC, 'taanit.src.html'), 'utf8');
+const ROOT = path.resolve(__dirname, '..', '..');
+// מסכת: GM_MAS (ברירת מחדל taanit). למסכת אחרת build.py נותן GM_SRC_HTML (המקור הממוזג) ו־GM_SRC_DIR (.claude/src/<מסכת>)
+const MAS = process.env.GM_MAS || 'taanit', MAS_NAME = process.env.GM_MAS_NAME || 'תענית';
+const SRC = process.env.GM_SRC_DIR || path.join(ROOT, '.claude', 'src');
+const html = fs.readFileSync(process.env.GM_SRC_HTML || path.join(SRC, 'taanit.src.html'), 'utf8');
 
 // מוציא את הביטוי של const NAME = ...; מתוך המקור ומריץ אותו
 function constOf(name, src = html) {
@@ -80,7 +82,7 @@ for (const ref of refs) {
   fs.writeFileSync(path.join(DD, ref + '.js'), body);
   man.v[ref] = hash(body);
   { // גרסת הצילומים של הדף (מלא + חיתוכים): משתנה כשמחליפים צילום, כדי שהטלפון לא יציג תמונה ישנה מהשמור
-    const ID = path.join(ROOT, 'taanit-img'); const fsx = (fs.existsSync(ID) ? fs.readdirSync(ID) : []).filter(f => f.startsWith(ref + '-') && f.endsWith('.jpg')).sort();
+    const ID = path.join(ROOT, MAS + '-img'); const fsx = (fs.existsSync(ID) ? fs.readdirSync(ID) : []).filter(f => f.startsWith(ref + '-') && f.endsWith('.jpg')).sort();
     man.iv[ref] = hash(fsx.map(f => f + fs.statSync(path.join(ID, f)).size + crypto.createHash('md5').update(fs.readFileSync(path.join(ID, f))).digest('hex')).join('|')); } man.names[ref] = AMUD_NAME[ref] || ref; man.box[ref] = PAGE_BOX[ref] || null;
   if (pack.tree) { man.titles[ref] = pack.tree.title; man.sums[ref] = pack.tree.sum || ''; }
   man.scenes[ref] = Math.max(pack.sections.length, ...Object.keys(pack.loc).map(k => +k + 1), 0);
@@ -90,7 +92,7 @@ for (const f of fs.readdirSync(DD)) if (/^\d+[ab]\.js$/.test(f) && !refs.include
 
 // common: מילון ומונחים
 const common = `// ✳️ נוצר אוטומטית (.claude/tools/build.py) — לא לערוך ביד.\nconst WDICT = ${JSON.stringify(WDICT)};\nconst KEY_TERMS = ${JSON.stringify(KEY_TERMS)};\n`;
-fs.writeFileSync(path.join(ROOT, 'data', 'common.js'), common);
+if (!process.env.GM_NO_COMMON) fs.writeFileSync(path.join(ROOT, 'data', 'common.js'), common);   // המילון משותף: נכתב רק מתענית
 
 // 🔤 לימוד מילים: מריצים את words-build.js (הקוד שהיה ב־words.html) פעם אחת כאן
 const wordsSrc = fs.readFileSync(path.join(__dirname, 'words-build.js'), 'utf8');
