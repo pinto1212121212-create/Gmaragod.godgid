@@ -2151,7 +2151,7 @@ try { if (sessionStorage.getItem('gemara:pomode3') !== '0' && localStorage.getIt
 </div>
 
 <script src="data/common.js?v=b760e2dd"></script>
-<script src="data/megillah/index.js?v=29343932"></script>
+<script src="data/megillah/index.js?v=d634af70"></script>
 <script src="loader.js?v=dce2eb08"></script>
 <script src="explain.js?v=221640a8"></script>
 <script>
@@ -2188,7 +2188,7 @@ for (let d = 2; d <= 32; d++) {
 }
 
 // ===== 📦 טעינת דף לפי דרישה: התוכן של כל דף נמצא ב־megillah-data/<ref>.js (נבנה ע״י .claude/tools/build.py) =====
-const DATA_V = {"2b": "40d5083d"};
+const DATA_V = {"2a": "0f3e166d", "2b": "40d5083d"};
 const LOADED = new Set(), PAGE_WAIT = {};
 const isBuilt = ref => Object.prototype.hasOwnProperty.call(DATA_V, ref);
 const isLoaded = ref => !isBuilt(ref) || LOADED.has(ref);
@@ -2288,7 +2288,7 @@ function attachSrc(ref) {
   }
 }
 function lastBuiltRef() { return MAS.refs[MAS.refs.length - 1]; }
-const AMUD_NAME = {"2b": "ב׳ ע״ב"};
+const AMUD_NAME = {"2a": "ב׳ ע״א", "2b": "ב׳ ע״ב"};
 // שורות רחבות (כל רוחב הדף) מוגדלות לגודל אותיות כמו בטור הצר, וגוללות לצד המילים המסומנות
 function srcZoom(src) { if (matchMedia('(min-width: 1100px)').matches) return 1;   // מחשב: הטור רחב מספיק, בלי גלילה לצדדים
   return Math.max(1, Math.min(1.9, src.box[2] / 27)); }
@@ -2320,14 +2320,14 @@ function srcBlock(src) {
 
 // ✂️ הדף בלבד: חיתוך תצוגה של הצילום המלא, בלי השולחן והעמוד השכן. [x0, y0, x1, y1] בפיקסלים של הצילום (900×1600).
 // הסימונים נשארים באחוזים של הצילום המלא, כי השכבה הפנימית (po-full) היא הצילום כולו, מוזז ומוגדל.
-const PAGE_BOX = {"2b": [0, 0, 900, 1233]};
+const PAGE_BOX = {"2a": [0, 0, 900, 1250], "2b": [0, 0, 900, 1233]};
 function pageCrop(ref) {
   const [x0, y0, x1, y1] = PAGE_BOX[ref] || [0, 0, 900, 1600], w = x1 - x0, h = y1 - y0;
   return { x0, y0, w, h, wrap: `aspect-ratio:${w}/${h}`, inner: `width:${900 / w * 100}%;left:${-x0 / w * 100}%;top:${-y0 / h * 100}%` };
 }
 const PO = { ref: null, box: null, list: [], cur: 0 };
 // משנה או גמרא? שלב שמתחיל ב״מתני׳״ פותח משנה, ושלב שמתחיל ב״גמ׳״ (או ״גמרא.״) פותח גמרא. ב. נפתח במשנה (תחילת המסכת)
-const MG_START = new Set([]);
+const MG_START = new Set(["2a:0:0"]);
 function mgStart(k) { const t = (PUNCT[k] || '').replace(/<[^>]+>/g, '').trim(); return /^מתני[׳']/.test(t) || MG_START.has(k) ? 'm' : /^(גמ[׳']|גמרא\.)/.test(t) ? 'g' : ''; }
 function mgOf(ref, si, bi) {   // 'm' = בתוך משנה; '' = גמרא
   const n = scenesCount(ref); let st = '';
@@ -4190,7 +4190,7 @@ const terms = {
 // =======================================================
 const state = {
   tab: 'masechet',
-  ref: '2b',
+  ref: '2a',
   sceneIdx: 0,
   beat: 0,
   modal: null
