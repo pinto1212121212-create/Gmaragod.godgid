@@ -62,7 +62,7 @@ for D in mods:
 
 out.append('const AMUD_NAME = ' + J(NAMES) + ';')
 out.append('const PAGE_BOX = ' + J(BOX) + ';')
-out.append('const MG_START = new Set([]);')
+out.append('const MG_START = new Set(' + J([k for m in mods for k in getattr(m, 'MG_START', [])]) + ');')
 for nm, rows in (('WBW', WBW), ('PUNCT', PUNCT), ('TAKHLES', TAKHLES)):
     out.append(f'const {nm} = {{\n' + '\n'.join(rows) + '\n};')
 for nm, v in (('DAF_LINES', DAF_LINES), ('BEAT_SPAN', BEAT_SPAN), ('BEAT_LOC', LOC), ('DAF_SRC', DAF_SRC)):

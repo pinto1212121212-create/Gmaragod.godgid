@@ -22,7 +22,7 @@ def centers(x0, x1, y0, y1):
             if i - s > 4: out.append(y0 + (s + i) / 2)
             s = None
     return out
-C = centers(nb[0] + 10, nb[1] - 10, 140, thr) + centers(wb[0] + 5, wb[1] - 5, thr, a.shape[0] - 60)
+C = list(m.CENTERS) if hasattr(m, 'CENTERS') else centers(nb[0] + 10, nb[1] - 10, 140, thr) + centers(wb[0] + 5, wb[1] - 5, thr, a.shape[0] - 60)
 C = C[:len(LINES)]
 while len(C) < len(LINES): C.append(C[-1] + (C[-1] - C[-2]))   # שורה אחרונה קצרה (״בנס״)
 assert len(C) == len(LINES), (len(C), len(LINES))
@@ -40,6 +40,36 @@ sys.path.insert(0, HERE); D = __import__(ref)
 for si, sc in enumerate(D.S):
     for bi in range(len(sc['beats'])): keys.append((si, bi))
 assert len(keys) == b + 1
+# שורה שבה מספר המילים שזוהו שונה מהטקסט: מחשבים מחדש את הרווחים — ne-1 הרווחים הרחבים ביותר בשורה
+def refit(i, ln, ne):
+    im = np.asarray(Image.open(os.path.join(ROOT, f'megillah-img/{ref}-{i}.jpg')).convert('L')).astype(float); H, W = im.shape
+    y0p, y1p = int(ln[4] * H), max(int(ln[5] * H), int(ln[4] * H) + 2); x0p, x1p = int(ln[2] * W), int(ln[3] * W)
+    band = im[y0p + int((y1p - y0p) * .15):y1p - int((y1p - y0p) * .1), x0p:x1p]
+    ink = (band < np.median(im) - 60).sum(axis=0); runs = []; st = None
+    for x, v in enumerate(ink):
+        if v <= 1:
+            if st is None: st = x
+        else:
+            if st is not None and x - st >= 2: runs.append((x - st, (st + x) / 2))
+            st = None
+    if len(runs) < ne - 1: return None
+    best = sorted(sorted(runs, reverse=True)[:ne - 1], key=lambda r: r[1])
+    return [round((x0p + c) / W, 4) for _, c in best]
+changed = 0
+for i in sorted(R, key=int):
+    y0, y1 = R[i]; seen = {}
+    for ln in DL[f'{ref}-{i}']:
+        cy = y0 + (ln[4] + ln[5]) / 2 * (y1 - y0); g = int(np.argmin([abs(c - cy) for c in C])); seen.setdefault(g, []).append(ln)
+    for g, lns in seen.items():
+        if len(lns) != 1: continue   # שורה שמתחלקת לכמה (המסגרת) — לא נוגעים
+        ln = lns[0]; nd = len([x for x in ln[6] if ln[2] + .01 < x < ln[3] - .01]) + 1; ne = sum(1 for w in words if w[0] == g)
+        if nd != ne and ne > 1:
+            gg = refit(i, ln, ne)
+            if gg: ln[6] = gg; changed += 1
+if changed:
+    page = re.sub(r'const DAF_LINES = \{.*?\};\n', lambda mm: 'const DAF_LINES = ' + json.dumps(DL) + ';\n', page, count=1, flags=re.S)
+    open(os.path.join(ROOT, '.claude/src/megillah/page.src.html'), 'w', encoding='utf-8').write(page)
+    print('תוקנו רווחים ב־', changed, 'שורות')
 SP = {}
 for i in sorted(R, key=int):
     y0, y1 = R[i]; lines = DL[f'{ref}-{i}']
@@ -57,7 +87,9 @@ for i in sorted(R, key=int):
         for (g, s0, nd) in gl:
             for (li, k, _) in ws:
                 if li == g:
-                    ne = nexp[g]; hits.append(s0 + min(nd - 1, int(k * nd / ne + .5 * nd / ne - .0001)) if ne else s0)
+                    ne = nexp[g]   # מילה k מתוך ne בשורה ← תיבות [lo, hi] מתוך nd שזוהו
+                    lo = s0 + min(nd - 1, int(k * nd / ne)); hi = s0 + max(lo - s0, min(nd - 1, -(-(k + 1) * nd // ne) - 1))
+                    hits += [lo, hi]
         if hits and si == int(i): span[str(bi)] = [min(hits), max(hits)]
         elif hits and si != int(i): pass
     prev = -1
