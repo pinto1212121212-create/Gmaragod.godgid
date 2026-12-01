@@ -22,10 +22,11 @@ import numpy as np
 from PIL import Image, ImageOps, ImageFilter, ImageDraw, ImageFont
 
 ROOT = os.getcwd()
-DATA = os.path.join(ROOT, '.claude', 'data')
+MASID = os.environ.get('GM_MAS', 'taanit')   # מסכת אחרת: GM_MAS=megillah python3 .claude/tools/daf_tool.py ...
+DATA = os.path.join(ROOT, '.claude', 'data') if MASID == 'taanit' else os.path.join(ROOT, '.claude', 'data', MASID)
 OUT = os.path.join(ROOT, '.claude', 'out')
-IMG = os.path.join(ROOT, 'taanit-img')
-HTML = os.path.join(ROOT, '.claude', 'src', 'taanit.src.html')   # המקור. taanit.html + taanit-data/ נבנים ממנו (build.py)
+IMG = os.path.join(ROOT, MASID + '-img')
+HTML = os.path.join(ROOT, '.claude', 'src', 'taanit.src.html') if MASID == 'taanit' else os.path.join(ROOT, '.claude', 'src', MASID, 'page.src.html')   # המקור. <מסכת>.html + <מסכת>-data/ נבנים ממנו (build.py)
 def rebuild():
     import subprocess, sys
     subprocess.run([sys.executable, os.path.join(ROOT, '.claude', 'tools', 'build.py')], check=True)
@@ -53,7 +54,7 @@ def html_set(name, obj):
     open(HTML, 'w', encoding='utf-8').write(s); rebuild()
 def src_path(ref):
     m = jload('sources.json', {})
-    return os.path.join(ROOT, m.get(ref, f'taanit-img/{ref}-full.jpg'))
+    return os.path.join(ROOT, m.get(ref, f'{MASID}-img/{ref}-full.jpg'))
 
 # ---------- זיהוי שורות ומילים בצילום קטע ----------
 def detect_lines(path):

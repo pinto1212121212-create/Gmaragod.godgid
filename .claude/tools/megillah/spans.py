@@ -1,0 +1,73 @@
+"""מחשב BEAT_SPAN לדף מתוך <ref>_lines.py (שורות הדף עם ‖) ו־DAF_LINES שזוהו בחיתוכים.
+כל שורה בחיתוך מותאמת לשורה בדף לפי הגובה; בשורה שמספר המילים שזוהו שונה מהטקסט — מיפוי יחסי.
+שימוש: python3 .claude/tools/megillah/spans.py 2b   (ואז audit לבדיקה בעין)"""
+import json, os, re, sys, importlib.util
+import numpy as np
+from PIL import Image
+ref = sys.argv[1]; HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.abspath(os.path.join(HERE, '..', '..', '..'))
+sp = importlib.util.spec_from_file_location('l', os.path.join(HERE, ref + '_lines.py')); m = importlib.util.module_from_spec(sp); sp.loader.exec_module(m)
+LINES = m.LINES
+page = open(os.path.join(ROOT, '.claude/src/megillah/page.src.html'), encoding='utf-8').read()
+DL = json.loads(re.search(r'const DAF_LINES = (\{.*?\});\n', page, re.S).group(1))
+R = json.load(open(os.path.join(ROOT, '.claude/data/megillah/ranges.json')))[ref]
+P = json.load(open(os.path.join(ROOT, '.claude/data/megillah/pages.json')))[ref]
+# מרכזי השורות בדף (פרופיל דיו בטור)
+a = np.asarray(Image.open(os.path.join(ROOT, f'megillah-img/{ref}-full.jpg')).convert('L')).astype(float)
+thr, nb, wb = P[1], P[2], P[3]
+def centers(x0, x1, y0, y1):
+    p = (a[y0:y1, x0:x1] < 120).mean(1); out = []; s = None
+    for i, v in enumerate(p):
+        if v > .02 and s is None: s = i
+        elif v <= .02 and s is not None:
+            if i - s > 4: out.append(y0 + (s + i) / 2)
+            s = None
+    return out
+C = centers(nb[0] + 10, nb[1] - 10, 140, thr) + centers(wb[0] + 5, wb[1] - 5, thr, a.shape[0] - 60)
+C = C[:len(LINES)]
+while len(C) < len(LINES): C.append(C[-1] + (C[-1] - C[-2]))   # שורה אחרונה קצרה (״בנס״)
+assert len(C) == len(LINES), (len(C), len(LINES))
+# מילים ושלבים בכל שורה
+words = []   # (line, k_in_line, beat)
+b = 0
+for li, ln in enumerate(LINES):
+    k = 0
+    for tok in ln.split():
+        if tok == '‖': b += 1; continue
+        words.append((li, k, b)); k += 1
+nexp = [sum(1 for w in words if w[0] == li) for li in range(len(LINES))]
+keys = []
+sys.path.insert(0, HERE); D = __import__(ref)
+for si, sc in enumerate(D.S):
+    for bi in range(len(sc['beats'])): keys.append((si, bi))
+assert len(keys) == b + 1
+SP = {}
+for i in sorted(R, key=int):
+    y0, y1 = R[i]; lines = DL[f'{ref}-{i}']
+    slot0 = 0; gl = []
+    for ln in lines:
+        nd = len([g for g in ln[6] if ln[2] + .01 < g < ln[3] - .01]) + 1
+        cy = y0 + (ln[4] + ln[5]) / 2 * (y1 - y0)
+        g = int(np.argmin([abs(c - cy) for c in C])); gl.append((g, slot0, nd)); slot0 += nd
+    span = {}
+    for (si, bi) in keys:
+        if str(si) != i and not any(True for _ in []): pass
+    for bidx, (si, bi) in enumerate(keys):
+        ws = [w for w in words if w[2] == bidx]
+        hits = []
+        for (g, s0, nd) in gl:
+            for (li, k, _) in ws:
+                if li == g:
+                    ne = nexp[g]; hits.append(s0 + min(nd - 1, int(k * nd / ne + .5 * nd / ne - .0001)) if ne else s0)
+        if hits and si == int(i): span[str(bi)] = [min(hits), max(hits)]
+        elif hits and si != int(i): pass
+    prev = -1
+    for bi in sorted(span, key=int):   # בלי חפיפה בין שלבים סמוכים
+        a0, a1 = span[bi]
+        if a0 <= prev: a0 = prev + 1
+        span[bi] = [a0, max(a0, a1)]; prev = span[bi][1]
+    SP[i] = span
+print(json.dumps(SP))
+upd = {f'{ref}:{i}:{bi}': v for i, d in SP.items() for bi, v in d.items()}
+json.dump(upd, open(os.path.join(ROOT, '.claude/out/spans.json'), 'w'))
+missing = [f'{si}:{bi}' for si, bi in keys if str(bi) not in SP.get(str(si), {})]
+print('חסר:', missing or 'אין')
