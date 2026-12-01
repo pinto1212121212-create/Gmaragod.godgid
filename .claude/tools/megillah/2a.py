@@ -396,3 +396,7 @@ PSUK = {
 }
 
 PAGE_BOX = [0, 0, 900, 1250]
+
+# 🖼️ הסבר מאויר (explain/<שם>.jpg, נבנה ב־.claude/tools/explain/spec.py): קטע → איור
+EXPLAIN = {'2a:1': 'meg-2a-kesad', '2a:2': 'meg-2a-zmanim', '2a:3': 'meg-2a-zmanim', '2a:4': 'meg-2a-zmanim', '2a:5': 'meg-2a-yochanan', '2a:6': 'meg-2a-yochanan'}
+EXPLAIN_TITLE = {'meg-2a-kesad': 'כיצד — מי קורא מתי', 'meg-2a-zmanim': 'היכא רמיזא — בזמניהם / כימים', 'meg-2a-yochanan': 'ר׳ עקיבא סתימתאה — ותיובתא'}
