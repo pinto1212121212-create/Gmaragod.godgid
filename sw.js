@@ -2,12 +2,12 @@
 // קוד ונתונים (html/js/css): קודם מהרשת (תמיד הגרסה החדשה), ואם אין רשת — מהשמור.
 // תמונות (צילומי דף, איורים, אייקונים): קודם מהשמור, כי הן כמעט לא משתנות; מתעדכנות ברקע.
 // שינוי גדול במבנה, או שינוי של תמונה קיימת (חיתוך מחדש, שינוי מספור קטעים)? מעלים את VERSION — אחרת הטלפון יציג את התמונה הישנה מהשמור.
-const VERSION = 'v116';
+const VERSION = 'v117';
 const CORE = ['./', 'index.html', 'taanit.html', 'tree.html', 'words.html', 'hitbodedut.html', 'theme.css', 'vip.css', 'prefs.js', 'loader.js', 'explain.js', 'fonts/gm2.ttf',
   'data/common.js', 'data/taanit/index.js', 'data/taanit/words.js', 'manifest.webmanifest', 'icons/icon-192.png',
   // מסכת מגילה (על הצילום של הדף עצמו)
   'megillah.html', 'tree-megillah.html', 'data/megillah/index.js'];
-const MEG = ['2a', '2b'];   // הדפים הבנויים במגילה
+const MEG = ['2a', '2b', '3a'];   // הדפים הבנויים במגילה
 // רשימת הדפים הבנויים — מהמפה של המסכת (MAS), כך שאין צורך לעדכן כאן כשמוסיפים דף
 let PAGES = []; try { importScripts('data/taanit/index.js'); PAGES = MAS.refs; } catch (e) {}
 self.addEventListener('install', e => {

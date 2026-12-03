@@ -16,12 +16,12 @@ const srv = http.createServer((q, r) => {
   const U = 'http://localhost:8798/';
   await p.addInitScript(() => { try { localStorage.setItem('gemara:help', '1'); if (sessionStorage.getItem('t:reg')) { localStorage.setItem('gemara:pomode2', '0'); sessionStorage.setItem('gemara:pomode3', '0'); } } catch (e) {} });
   const go = async (u, f, wait = 2500) => { await p.goto('about:blank'); await p.goto(U + u); await p.waitForTimeout(wait); await p.screenshot({ path: path.join(out, `meg-${f}-${W}.png`) }); };
-  await go('megillah.html#2a-0', 'full');            // ברירת המחדל: הדף המלא עם הסימונים
+  await go('megillah.html#3a-0', 'full');            // ברירת המחדל: הדף המלא עם הסימונים
   await p.evaluate(() => { sessionStorage.setItem('t:reg', '1'); });
-  await go('megillah.html#2a-3', 'learn');
+  await go('megillah.html#3a-3', 'learn');
   const hs = await p.evaluate(() => document.querySelectorAll('.hl, .bm, mark.hlw, .daf-src .mk, .daf-src [class*="hl"]').length);
   const hx = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth);
-  await go('tree-megillah.html#2a-3', 'tree');
+  await go('tree-megillah.html#3a-3', 'tree');
   await go('index.html', 'home', 1200);
   console.log('סימונים בצילום:', hs, '· גלילה אופקית:', hx);
   console.log(errs.join('\n') || 'אין שגיאות');
