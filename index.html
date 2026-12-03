@@ -177,7 +177,7 @@ else if (/[?&]source=app\b/.test(location.search)) { let h = '', m = 'taanit'; t
   </div>
 
   <div class="m-card">
-    <div class="m-head"><div class="m-name">מגילה</div><div class="m-range">ב׳ ע״א עד ב׳ ע״ב</div></div>
+    <div class="m-head"><div class="m-name">מגילה</div><div class="m-range">ב׳ ע״א עד ג׳ ע״א</div></div>
     <p class="m-desc">לומדים על הצילום של הדף עצמו: כל שלב מסומן במילים המדויקות, עם רש״י, תוספות, מילה במילה ועץ הסוגיה.</p>
     <div class="m-feat"><span>הדף המקורי</span><span>מילה במילה</span><span>רש״י</span><span>בתכלס</span><span>עץ הסוגיה</span></div>
     <div class="m-acts">
@@ -210,7 +210,7 @@ else if (/[?&]source=app\b/.test(location.search)) { let h = '', m = 'taanit'; t
 <script>
 const AM = { '2a': 'ב׳ ע״א', '2b': 'ב׳ ע״ב', '3a': 'ג׳ ע״א', '3b': 'ג׳ ע״ב', '4a': 'ד׳ ע״א', '4b': 'ד׳ ע״ב', '5a': 'ה׳ ע״א', '5b': 'ה׳ ע״ב', '6a': 'ו׳ ע״א', '6b': 'ו׳ ע״ב', '7a': 'ז׳ ע״א', '7b': 'ז׳ ע״ב', '8a': 'ח׳ ע״א', '8b': 'ח׳ ע״ב', '9a': 'ט׳ ע״א', '9b': 'ט׳ ע״ב', '10a': 'י׳ ע״א', '10b': 'י׳ ע״ב', '11a': 'י״א ע״א', '11b': 'י״א ע״ב', '12a': 'י״ב ע״א' };
 const NAME = { taanit: 'תענית', megillah: 'מגילה', zevachim: 'זבחים' };
-const AM_MEG = { '2a': 'ב׳ ע״א', '2b': 'ב׳ ע״ב' };
+const AM_MEG = { '2a': 'ב׳ ע״א', '2b': 'ב׳ ע״ב', '3a': 'ג׳ ע״א' };
 function heb(n) { const o = ['', 'א', 'ב', 'ג', 'ד', 'ה', 'ו', 'ז', 'ח', 'ט'], t = ['', 'י', 'כ', 'ל', 'מ', 'נ', 'ס', 'ע', 'פ', 'צ'];
   if (n === 15) return 'ט״ו'; if (n === 16) return 'ט״ז'; if (n < 10) return o[n];
   const a = t[Math.floor(n / 10) % 10] + o[n % 10], h = n >= 100 ? 'ק' : ''; const s = h + a; return s.length > 1 ? s.slice(0, -1) + '״' + s.slice(-1) : s + '׳'; }
