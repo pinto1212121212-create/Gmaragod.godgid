@@ -2151,7 +2151,7 @@ try { if (sessionStorage.getItem('gemara:pomode3') !== '0' && localStorage.getIt
 </div>
 
 <script src="data/common.js?v=b760e2dd"></script>
-<script src="data/megillah/index.js?v=89bc8236"></script>
+<script src="data/megillah/index.js?v=1c733fc5"></script>
 <script src="loader.js?v=dce2eb08"></script>
 <script src="explain.js?v=221640a8"></script>
 <script>
@@ -2188,7 +2188,7 @@ for (let d = 2; d <= 32; d++) {
 }
 
 // ===== 📦 טעינת דף לפי דרישה: התוכן של כל דף נמצא ב־megillah-data/<ref>.js (נבנה ע״י .claude/tools/build.py) =====
-const DATA_V = {"2a": "0f3e166d", "2b": "40d5083d", "3a": "bd267cae", "3b": "85d8a847"};
+const DATA_V = {"2a": "0f3e166d", "2b": "40d5083d", "3a": "bd267cae", "3b": "85d8a847", "4a": "3ea9ce54"};
 const LOADED = new Set(), PAGE_WAIT = {};
 const isBuilt = ref => Object.prototype.hasOwnProperty.call(DATA_V, ref);
 const isLoaded = ref => !isBuilt(ref) || LOADED.has(ref);
@@ -2288,7 +2288,7 @@ function attachSrc(ref) {
   }
 }
 function lastBuiltRef() { return MAS.refs[MAS.refs.length - 1]; }
-const AMUD_NAME = {"2a": "ב׳ ע״א", "2b": "ב׳ ע״ב", "3a": "ג׳ ע״א", "3b": "ג׳ ע״ב"};
+const AMUD_NAME = {"2a": "ב׳ ע״א", "2b": "ב׳ ע״ב", "3a": "ג׳ ע״א", "3b": "ג׳ ע״ב", "4a": "ד׳ ע״א"};
 // שורות רחבות (כל רוחב הדף) מוגדלות לגודל אותיות כמו בטור הצר, וגוללות לצד המילים המסומנות
 function srcZoom(src) { if (matchMedia('(min-width: 1100px)').matches) return 1;   // מחשב: הטור רחב מספיק, בלי גלילה לצדדים
   return Math.max(1, Math.min(1.9, src.box[2] / 27)); }
@@ -2320,7 +2320,7 @@ function srcBlock(src) {
 
 // ✂️ הדף בלבד: חיתוך תצוגה של הצילום המלא, בלי השולחן והעמוד השכן. [x0, y0, x1, y1] בפיקסלים של הצילום (900×1600).
 // הסימונים נשארים באחוזים של הצילום המלא, כי השכבה הפנימית (po-full) היא הצילום כולו, מוזז ומוגדל.
-const PAGE_BOX = {"2a": [0, 0, 900, 1250], "2b": [0, 0, 900, 1233], "3a": [0, 0, 900, 1250], "3b": [0, 0, 900, 1250]};
+const PAGE_BOX = {"2a": [0, 0, 900, 1250], "2b": [0, 0, 900, 1233], "3a": [0, 0, 900, 1250], "3b": [0, 0, 900, 1250], "4a": [0, 0, 900, 1250]};
 function pageCrop(ref) {
   const [x0, y0, x1, y1] = PAGE_BOX[ref] || [0, 0, 900, 1600], w = x1 - x0, h = y1 - y0;
   return { x0, y0, w, h, wrap: `aspect-ratio:${w}/${h}`, inner: `width:${900 / w * 100}%;left:${-x0 / w * 100}%;top:${-y0 / h * 100}%` };
