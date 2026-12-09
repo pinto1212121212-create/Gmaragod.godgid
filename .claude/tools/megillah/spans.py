@@ -41,7 +41,8 @@ for si, sc in enumerate(D.S):
     for bi in range(len(sc['beats'])): keys.append((si, bi))
 assert len(keys) == b + 1
 # שורה שבה מספר המילים שזוהו שונה מהטקסט: מחשבים מחדש את הרווחים — ne-1 הרווחים הרחבים ביותר בשורה
-def refit(i, ln, ne):
+def refit(i, ln, ne, toks=None):
+    """בוחר ne-1 רווחים מתוך כל הרווחים בשורה: רחב — טוב, וקרוב למקום הצפוי לפי מספר האותיות של כל מילה — טוב."""
     im = np.asarray(Image.open(os.path.join(ROOT, f'megillah-img/{ref}-{i}.jpg')).convert('L')).astype(float); H, W = im.shape
     y0p, y1p = int(ln[4] * H), max(int(ln[5] * H), int(ln[4] * H) + 2); x0p, x1p = int(ln[2] * W), int(ln[3] * W)
     band = im[y0p + int((y1p - y0p) * .15):y1p - int((y1p - y0p) * .1), x0p:x1p]
@@ -52,9 +53,30 @@ def refit(i, ln, ne):
         else:
             if st is not None and x - st >= 2: runs.append((x - st, (st + x) / 2))
             st = None
-    if len(runs) < ne - 1: return None
-    best = sorted(sorted(runs, reverse=True)[:ne - 1], key=lambda r: r[1])
-    return [round((x0p + c) / W, 4) for _, c in best]
+    if len(runs) < ne - 1 or ne < 2: return None
+    span = x1p - x0p
+    if toks:   # המקום הצפוי של כל גבול (מימין לשמאל), לפי מספר האותיות
+        ln_ = [max(1.0, len(re.sub(r'[׳״"\'\[\]()]', '', t)) + .6) for t in toks]; tot = sum(ln_); acc = 0; exp = []
+        for L_ in ln_[:-1]: acc += L_; exp.append(span * (1 - acc / tot))
+    else: exp = None
+    runs.sort(key=lambda r: -r[1])   # מימין לשמאל
+    wmax = max(r[0] for r in runs)
+    n, k = len(runs), ne - 1; NEG = -1e9
+    best = [[NEG] * (k + 1) for _ in range(n + 1)]; back = {}
+    for a in range(n + 1): best[a][0] = 0
+    for j in range(1, k + 1):
+        for a in range(j, n + 1):
+            w, c = runs[a - 1]
+            sc = w / wmax - (abs(c - exp[j - 1]) / span * 4 if exp else 0)
+            cand = max(range(j - 1, a), key=lambda b: best[b][j - 1]) if j > 1 else None
+            prev = best[cand][j - 1] if cand is not None else 0
+            if j > 1 and prev <= NEG / 2: continue
+            best[a][j] = prev + sc; back[(a, j)] = cand
+    a = max(range(k, n + 1), key=lambda a: best[a][k]); pick = []
+    for j in range(k, 0, -1):
+        pick.append(runs[a - 1]); a = back.get((a, j))
+        if a is None and j > 1: return None
+    return sorted(round((x0p + c) / W, 4) for _, c in pick)
 def inkx(i, ln):
     im = np.asarray(Image.open(os.path.join(ROOT, f'megillah-img/{ref}-{i}.jpg')).convert('L')).astype(float); H, W = im.shape
     y0p, y1p = int(ln[4] * H), max(int(ln[5] * H), int(ln[4] * H) + 2)
@@ -64,15 +86,17 @@ changed = 0
 for i in sorted(R, key=int):
     y0, y1 = R[i]; seen = {}
     for ln in DL[f'{ref}-{i}']:
-        cy = y0 + (ln[4] + ln[5]) / 2 * (y1 - y0); g = int(np.argmin([abs(c - cy) for c in C])); seen.setdefault(g, []).append(ln)
+        cy = y0 + (ln[4] + ln[5]) / 2 * (y1 - y0); g = int(np.argmin([abs(c - cy) for c in C]))
+        if abs(C[g] - cy) > 9: continue   # לא שורת גמרא (רש״י/תוספות מתחת לגמרא)
+        seen.setdefault(g, []).append(ln)
     for g, lns in seen.items():
         if len(lns) != 1: continue   # שורה שמתחלקת לכמה (המסגרת) — לא נוגעים
         ln = lns[0]; ne = sum(1 for w in words if w[0] == g)
         ex = inkx(i, ln)   # רוחב הדיו האמיתי: רווח רחב בשורה מיושרת נראה לפעמים כמו שוליים, וחותך מילים משמאל
         if ex and (ln[2] - ex[0] > .03 or ex[1] - ln[3] > .03): ln[2], ln[3] = ex; changed += 1
         nd = len([x for x in ln[6] if ln[2] + .01 < x < ln[3] - .01]) + 1
-        if nd != ne and ne > 1:
-            gg = refit(i, ln, ne)
+        if ne > 1:   # כל שורה: מתאימים את הרווחים למילים הצפויות
+            gg = refit(i, ln, ne, [t for t in LINES[g].split() if t != '‖'])
             if gg: ln[6] = gg; changed += 1
 if changed:
     page = re.sub(r'const DAF_LINES = \{.*?\};\n', lambda mm: 'const DAF_LINES = ' + json.dumps(DL) + ';\n', page, count=1, flags=re.S)
@@ -85,7 +109,9 @@ for i in sorted(R, key=int):
     for ln in lines:
         nd = len([g for g in ln[6] if ln[2] + .01 < g < ln[3] - .01]) + 1
         cy = y0 + (ln[4] + ln[5]) / 2 * (y1 - y0)
-        g = int(np.argmin([abs(c - cy) for c in C])); gl.append((g, slot0, nd)); slot0 += nd
+        g = int(np.argmin([abs(c - cy) for c in C]))
+        if abs(C[g] - cy) <= 9: gl.append((g, slot0, nd))
+        slot0 += nd
     span = {}
     for (si, bi) in keys:
         if str(si) != i and not any(True for _ in []): pass
