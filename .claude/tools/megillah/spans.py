@@ -55,6 +55,11 @@ def refit(i, ln, ne):
     if len(runs) < ne - 1: return None
     best = sorted(sorted(runs, reverse=True)[:ne - 1], key=lambda r: r[1])
     return [round((x0p + c) / W, 4) for _, c in best]
+def inkx(i, ln):
+    im = np.asarray(Image.open(os.path.join(ROOT, f'megillah-img/{ref}-{i}.jpg')).convert('L')).astype(float); H, W = im.shape
+    y0p, y1p = int(ln[4] * H), max(int(ln[5] * H), int(ln[4] * H) + 2)
+    col = (im[y0p:y1p] < np.median(im) - 60).sum(axis=0); idx = np.where(col > 1)[0]
+    return (round(idx[0] / W, 4), round((idx[-1] + 1) / W, 4)) if len(idx) else None
 changed = 0
 for i in sorted(R, key=int):
     y0, y1 = R[i]; seen = {}
@@ -62,7 +67,10 @@ for i in sorted(R, key=int):
         cy = y0 + (ln[4] + ln[5]) / 2 * (y1 - y0); g = int(np.argmin([abs(c - cy) for c in C])); seen.setdefault(g, []).append(ln)
     for g, lns in seen.items():
         if len(lns) != 1: continue   # שורה שמתחלקת לכמה (המסגרת) — לא נוגעים
-        ln = lns[0]; nd = len([x for x in ln[6] if ln[2] + .01 < x < ln[3] - .01]) + 1; ne = sum(1 for w in words if w[0] == g)
+        ln = lns[0]; ne = sum(1 for w in words if w[0] == g)
+        ex = inkx(i, ln)   # רוחב הדיו האמיתי: רווח רחב בשורה מיושרת נראה לפעמים כמו שוליים, וחותך מילים משמאל
+        if ex and (ln[2] - ex[0] > .03 or ex[1] - ln[3] > .03): ln[2], ln[3] = ex; changed += 1
+        nd = len([x for x in ln[6] if ln[2] + .01 < x < ln[3] - .01]) + 1
         if nd != ne and ne > 1:
             gg = refit(i, ln, ne)
             if gg: ln[6] = gg; changed += 1
