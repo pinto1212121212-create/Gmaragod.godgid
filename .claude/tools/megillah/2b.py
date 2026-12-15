@@ -430,5 +430,5 @@ PSUK = {
 }
 
 # 🖼️ הסבר מאויר
-EXPLAIN = {'2b:0': 'meg-2b-yehuda', '2b:1': 'meg-2b-veima', '2b:2': 'meg-2b-veima', '2b:3': 'meg-2b-mukafin', '2b:4': 'meg-2b-mukafin', '2b:5': 'meg-2b-mukafin', '2b:6': 'meg-2b-mukafin'}
-EXPLAIN_TITLE = {'meg-2b-yehuda': 'ר׳ יהודה מול ר׳ יהודה', 'meg-2b-veima': 'מוקפים בט״ו — ארבע ״ואימא״', 'meg-2b-mukafin': 'מימי יהושע או מימי אחשורוש?'}
+EXPLAIN = {'2b:0': 'meg-2b-yehuda', '2b:1': 'meg-2b-veima', '2b:2': 'meg-2b-veima', '2b:3': 'meg-2b-mukafin', '2b:4': 'meg-2b-mukafin', '2b:5': 'meg-2b-mukafin', '2b:6': 'meg-2b-medina'}
+EXPLAIN_TITLE = {'meg-2b-yehuda': 'ר׳ יהודה מול ר׳ יהודה', 'meg-2b-veima': 'מוקפים בט״ו — ארבע ״ואימא״', 'meg-2b-mukafin': 'מימי יהושע או מימי אחשורוש?', 'meg-2b-medina': '״מדינה ומדינה ועיר ועיר״'}
