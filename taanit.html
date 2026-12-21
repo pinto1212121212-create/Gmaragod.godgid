@@ -1184,6 +1184,9 @@ try { if (sessionStorage.getItem('gemara:pomode3') !== '0' && localStorage.getIt
   .photo-overlay > * { max-width: 100vw; box-sizing: border-box; }
   .po-wrap { position: relative; width: 100%; max-width: 720px; margin: 0 auto; }
   .po-wrap.zoom { width: 230%; max-width: none; }
+  .ex-tab-img { display: block; width: 100%; max-height: 260px; overflow: hidden; margin: 8px 0; padding: 0; border: 1px solid rgba(200,168,90,.35); border-radius: 14px; background: #121212; cursor: zoom-in; }
+  .ex-tab-img img { display: block; width: 100%; height: auto; }
+  .ex-tab-no { font-size: 14px; color: #a09a8c; margin: 2px 0 8px; }
   .po-hint { text-align: center; font-size: 12px; color: var(--parchment-dim); padding: 6px 0 calc(8px + env(safe-area-inset-bottom, 0px)); }
   .po-wrap img { display: block; width: 100%; height: auto; border-radius: 6px; }
   .po-all { position: absolute; outline: 2px dashed rgba(70,140,60,0.95); outline-offset: 2px; border-radius: 4px; }
@@ -2326,7 +2329,24 @@ function pageCrop(ref) {
   const [x0, y0, x1, y1] = PAGE_BOX[ref] || [0, 0, 900, 1600], w = x1 - x0, h = y1 - y0;
   return { x0, y0, w, h, wrap: `aspect-ratio:${w}/${h}`, inner: `width:${900 / w * 100}%;left:${-x0 / w * 100}%;top:${-y0 / h * 100}%` };
 }
-const PO = { ref: null, box: null, list: [], cur: 0 };
+const PO = { ref: null, box: null, list: [], cur: 0, mode: 'fit' };
+// מצלמה יציבה בדף המלא (המשתמש: ״ברגע שאני עובר קטע המסך מתפזר״): בטלפון הרוחב נקבע לפי כל השורות של הקטע —
+// גם הרחבות — כך שכולן נכנסות לרוחב המסך; הזום לא קופץ בין שלבים, ובמעבר קטע ממשיכים מהמקום הקודם בתנועה רכה.
+// PO.mode: fit (ברירת מחדל) / page (כל הדף, 🔍) / manual (אחרי צביטה — נשמר גם בקטע הבא)
+function poFitW(sc) {
+  if (!PO.list.length || innerWidth >= 1100) return 0;
+  const rr = PO.list.flatMap(x => x.rr), C = pageCrop(PO.ref), vw = sc.clientWidth;
+  const l = Math.min(...rr.map(r => r.l)) / 100 * 900, r = Math.max(...rr.map(r => r.l + r.w)) / 100 * 900;
+  return Math.max(vw, Math.min(vw * 4, (vw - 14) * C.w / Math.max(40, r - l)));
+}
+function poApplyMode(wrap, sc, keepW) {
+  const set = w => { wrap.classList.remove('zoom'); wrap.style.width = w ? w + 'px' : ''; wrap.style.maxWidth = w ? 'none' : ''; };
+  if (PO.mode === 'manual' && keepW) return set(keepW);
+  const f = PO.mode !== 'page' ? poFitW(sc) : 0;
+  if (f) return set(f);
+  if (PO.mode === 'page' && innerWidth < 1100) return set(0);
+  set(0); wrap.classList.add('zoom');
+}
 // משנה או גמרא? שלב שמתחיל ב״מתני׳״ פותח משנה, ושלב שמתחיל ב״גמ׳״ (או ״גמרא.״) פותח גמרא. ב. נפתח במשנה (תחילת המסכת)
 const MG_START = new Set(['2a:0:0']);
 function mgStart(k) { const t = (PUNCT[k] || '').replace(/<[^>]+>/g, '').trim(); return /^מתני[׳']/.test(t) || MG_START.has(k) ? 'm' : /^(גמ[׳']|גמרא\.)/.test(t) ? 'g' : ''; }
@@ -2341,6 +2361,9 @@ const mgChip = (ref, si, bi) => { const s0 = mgStart(`${ref}:${si}:${bi}`);
 function openPhoto(ref, box) {
   if (EDITION.has(ref)) { openEdition(ref); return; }   // אין צילום בדפים של המהדורה שלנו
   const ov = document.getElementById('photoOverlay');
+  // מעבר קטע באותו דף: זוכרים איפה הצילום עמד, כדי להמשיך משם (ולא לקפוץ לראש הדף)
+  const pw = document.getElementById('poWrap'), ps = document.getElementById('poScroll');
+  const keep = state.modal === 'photo' && PO.ref === ref && pw && ps && pw.offsetWidth ? { w: pw.offsetWidth, st: ps.scrollTop, sl: ps.scrollLeft, vh: ps.clientHeight, vw: ps.clientWidth } : null;
   const rect = (b, cls, label) => `<div class="${cls}" style="left:${b[0]}%;top:${b[1]}%;width:${b[2]}%;height:${b[3]}%">${label || ''}</div>`;
   PO.ref = ref; PO.box = box; PO.list = [];
   const sc = box && amudim[state.ref] && amudim[state.ref].scenes[state.sceneIdx];
@@ -2398,8 +2421,15 @@ function openPhoto(ref, box) {
     document.getElementById('poNext').onclick = () => poStep(1);
     document.getElementById('poDots').onclick = e => { const d = e.target.closest('i'); if (d) poSelect(+d.dataset.k); };
     document.getElementById('poZoom').onclick = () => { poZoomToggle(wrap); setTimeout(() => poSelect(PO.cur, true), 30); };
-    const img = wrap.querySelector('img');
-    (img.complete ? Promise.resolve() : new Promise(r => img.onload = r)).then(() => poSelect(PO.cur, true));
+    const img = wrap.querySelector('img'), scr = document.getElementById('poScroll');
+    if (PO.mode === 'manual' && !keep) PO.mode = 'fit';
+    poApplyMode(wrap, scr, keep && keep.w);
+    if (keep) {   // ממשיכים מאותה נקודה (מותאם לרוחב החדש), ומשם תנועה רכה לשלב
+      const k = wrap.offsetWidth / keep.w;
+      scr.scrollTop = (keep.st + keep.vh / 2) * k - scr.clientHeight / 2;
+      scr.scrollLeft = (keep.sl + keep.vw / 2) * k - scr.clientWidth / 2;
+    }
+    (img.complete ? Promise.resolve() : new Promise(r => img.onload = r)).then(() => poSelect(PO.cur, !keep));
   } else {
     wrap.addEventListener('click', () => { if (PO.pinched) return; poZoomToggle(wrap); const m = wrap.querySelector('.po-mark'); if (m) m.scrollIntoView({ block: 'center', inline: 'center' }); });
     const m = ov.querySelector('.po-mark'); if (m) setTimeout(() => m.scrollIntoView({ block: 'center', inline: 'center' }), 60);
@@ -2579,13 +2609,16 @@ function poSelect(k, instant) {
   const px = l => (l / 100 * 900 - C.x0) / C.w * W, FH = (im => im && im.naturalWidth ? im.naturalHeight * 900 / im.naturalWidth : 1600)(wrap.querySelector('img')), py = t => (t / 100 * FH - C.y0) / C.h * H;   // גובה הצילום האמיתי (בדפים מ־PDF הוא לא 1600)   // מאחוזים בצילום המלא לפיקסלים בתוך הדף החתוך
   const top = Math.min(...x.rr.map(r => r.t)), bot = Math.max(...x.rr.map(r => r.t + r.h));
   const left = Math.min(...x.rr.map(r => r.l)), right = Math.max(...x.rr.map(r => r.l + r.w));
-  const vw = sc.clientWidth, cx = (px(left) + px(right)) / 2;
+  const all = PO.list.flatMap(y => y.rr), uL = px(Math.min(...all.map(r => r.l))), uR = px(Math.max(...all.map(r => r.l + r.w)));
+  const vw = sc.clientWidth, cx = uR - uL <= vw ? (uL + uR) / 2 : (px(left) + px(right)) / 2;   // כל שורות הקטע נכנסות — הצילום לא זז לצדדים בין שלבים
   const sl = Math.max(0, Math.min(W - vw, cx - vw / 2));
   const midY = (py(top) + py(bot)) / 2;
   sc.scrollTo({ top: Math.max(0, midY - sc.clientHeight / 2), left: sl, behavior: instant ? 'auto' : 'smooth' });
 }
 // הגדלה בתוך הדף המלא: הצביטה מגדילה רק את הצילום (לא את כל המסך), כך שהכותרת, ההסבר והכפתורים תמיד נשארים במקום
 function poZoomToggle(wrap) {
+  const scr = document.getElementById('poScroll');
+  if (PO.list.length && poFitW(scr)) { PO.mode = PO.mode === 'page' ? 'fit' : 'page'; poApplyMode(wrap, scr); return; }
   // אחרי צביטה (רוחב ידני) — חוזרים לתצוגה רגילה; אחרת מחליפים בין זום לכל הדף
   const zoomed = wrap.style.width ? wrap.offsetWidth > document.getElementById('poScroll').clientWidth * 1.3 : wrap.classList.contains('zoom');
   wrap.style.width = ''; wrap.classList.toggle('zoom', !zoomed);
@@ -2597,7 +2630,7 @@ function poPinch(wrap, sc) {
     if (e.touches.length !== 2) return;
     const r = sc.getBoundingClientRect(), mx = (e.touches[0].clientX + e.touches[1].clientX) / 2 - r.left, my = (e.touches[0].clientY + e.touches[1].clientY) / 2 - r.top;
     g = { d: dist(e.touches), w: wrap.offsetWidth, fx: (sc.scrollLeft + mx) / wrap.offsetWidth, fy: (sc.scrollTop + my) / wrap.offsetHeight, mx, my };
-    PO.pinched = true;
+    PO.pinched = true; PO.mode = 'manual';
   }, { passive: true });
   sc.addEventListener('touchmove', e => {
     if (!g || e.touches.length !== 2) return;
@@ -6170,6 +6203,16 @@ let dockTab = ''; try { dockTab = localStorage.getItem('gemara:tool') ?? localSt
 function toolSave() { try { localStorage.setItem('gemara:tool', dockTab); } catch (e) {} }
 let dockKey = '';
 let dockBig = false; try { dockBig = localStorage.getItem('gemara:dockbig') === '1'; } catch (e) {}
+// 🖼️ לשונית ״איור״ (המשתמש: ״בכל קטע שתהיה גישה לאיור שלו״): האיור של הקטע — ואם אין לו, האיורים של הדף
+function exTabHTML(ref, si) {
+  if (typeof EXPLAIN === 'undefined' || typeof explainCardN !== 'function') return '';
+  const own = EXPLAIN[`${ref}:${si}`];
+  const all = [...new Set(Object.keys(EXPLAIN).filter(k => k.startsWith(ref + ':')).map(k => EXPLAIN[k]))];
+  if (!own && !all.length) return '';
+  const big = n => `<button type="button" class="ex-tab-img" onclick="openExplain('${n}')" aria-label="פתח את האיור"><img src="explain/${n}.jpg" loading="lazy" alt=""></button>`;
+  return own ? explainCardN(own) + big(own) + all.filter(n => n !== own).map(explainCardN).join('')
+    : `<div class="ex-tab-no">לקטע הזה אין איור משלו. האיורים של הדף:</div>${all.map(explainCardN).join('')}`;
+}
 function beatTabs(ref, si, bi) {
   const key = `${ref}:${si}:${bi}`;
   const c = typeof CONTEXT !== 'undefined' && CONTEXT[key], f = flowHTML(key);
@@ -6177,6 +6220,7 @@ function beatTabs(ref, si, bi) {
   const pp = pplBeatHTML(ref, si, bi), kt = keyTerm(ref, si, bi);
   return [
     ['ctx', 'ההקשר', c || f ? `<div class="ctx">${f}${c ? `<div class="ctx-t">${c}</div>` : ''}</div>` : ''],
+    ['ex', 'איור', exTabHTML(ref, si)],
     ['gm', 'בגמרא', rashiMark(punctHTML(key), key)],
     ['rs', 'רש״י', rashiTabHTML(key)],
     ['ps', 'הפסוק', psukHTML(key)],
