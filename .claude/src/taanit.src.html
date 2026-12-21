@@ -5922,7 +5922,9 @@ const PO = { ref: null, box: null, list: [], cur: 0, mode: 'fit' };
 // PO.mode: fit (ברירת מחדל) / page (כל הדף, 🔍) / manual (אחרי צביטה — נשמר גם בקטע הבא)
 function poFitW(sc) {
   if (!PO.list.length || innerWidth >= 1100) return 0;
-  const rr = PO.list.flatMap(x => x.rr), C = pageCrop(PO.ref), vw = sc.clientWidth;
+  // הרוחב לפי כל השורות של הקטע (גם הרחבות) — במעבר קטע הרוחב משתנה בתנועה רכה אחת יחד עם הגלילה
+  const C = pageCrop(PO.ref), vw = sc.clientWidth;
+  const rr = PO.list.flatMap(x => x.rr);
   const l = Math.min(...rr.map(r => r.l)) / 100 * 900, r = Math.max(...rr.map(r => r.l + r.w)) / 100 * 900;
   return Math.max(vw, Math.min(vw * 4, (vw - 14) * C.w / Math.max(40, r - l)));
 }
@@ -5980,6 +5982,18 @@ function openPhoto(ref, box) {
     const want = focusBeat != null ? focusBeat : Math.min(state.beat, sc.beats.length - 1);
     PO.cur = Math.max(0, PO.list.findIndex(x => x.bi >= want));
   } else marks = box ? rect(box, 'po-mark') : Object.entries(DAF_SRC[ref]).map(([i, b]) => rect(b, 'po-all', `<span>${+i + 1}</span>`)).join('');
+  // מעבר קטע באותו דף: לא בונים את החלון מחדש (זה מה שגרם לקפיצה) — מחליפים רק את הסימונים, והמצלמה נעה ברכות לקטע החדש
+  if (keep && PO.list.length && document.getElementById('poDots')) {
+    const full = pw.querySelector('.po-full');
+    full.querySelectorAll('.po-sec,.po-hl,.po-mg,.po-mbar,.po-mark,.po-all').forEach(e => e.remove());
+    full.insertAdjacentHTML('beforeend', marks);
+    const pk = ov.querySelector('.po-pick');
+    if (pk) pk.innerHTML = `${AMUD_NAME[ref]} · קטע ${state.sceneIdx + 1}: ${(sc.title || '').replace(/<[^>]+>/g, '')} <i aria-hidden="true">▾</i>`;
+    document.getElementById('poDots').innerHTML = PO.list.map((x, k) => `<i class="hl-${x.role}" data-k="${k}"></i>`).join('');
+    if (PO.mode === 'manual') {} else if (PO.mode !== 'page') PO.refit = true;
+    poSelect(PO.cur);
+    return;
+  }
   ov.innerHTML = `<div class="po-bar">${PO.list.length ? poDafBtn(-1) : ''}<span class="po-pick" role="button" tabindex="0" onclick="openPicker(true)" onkeydown="if(event.key==='Enter')openPicker(true)" aria-label="בחר דף">${AMUD_NAME[ref]}${PO.list.length ? ` · קטע ${state.sceneIdx + 1}: ${(sc.title || '').replace(/<[^>]+>/g, '')}` : box ? ' · המקום מסומן' : ' · כל קטע ממוספר לפי הסצנה שמסבירה אותו'} <i aria-hidden="true">▾</i></span>${PO.list.length ? poDafBtn(1) : ''}${EDITION.has(ref) ? '<button type="button" class="ed-sw" onclick="edFromPhoto()" aria-label="המהדורה שלנו">מהדורה שלנו</button>' : ''}<button class="modal-close${PO.back ? ' po-back' : ''}" onclick="closePhoto()" aria-label="${PO.back ? 'חזרה לעץ' : 'סגור'}">${PO.back ? '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="2"/><circle cx="6" cy="19" r="2"/><circle cx="18" cy="19" r="2"/><circle cx="12" cy="19" r="2"/><path d="M12 7v10M12 12H6v5M12 12h6v5"/></svg> חזרה לעץ' : '✕'}</button></div>
     <div class="po-scroll" id="poScroll"><div class="po-wrap zoom" id="poWrap" style="${pageCrop(ref).wrap}"><div class="po-full" style="${pageCrop(ref).inner}"><img src="${imgUrl(ref, 'full')}" alt="${AMUD_NAME[ref]}" width="900" height="1600" decoding="async">${marks}</div></div><div class="po-load" aria-live="polite">טוען את הדף…</div></div>
     ${PO.list.length ? `<div class="po-call" id="poCall"></div><div class="po-nav"><button class="po-b" id="poPrev" aria-label="השלב הקודם">▶</button><div class="po-dots" id="poDots">${PO.list.map((x, k) => `<i class="hl-${x.role}" data-k="${k}"></i>`).join('')}</div><button class="po-b" id="poNext" aria-label="השלב הבא">◀</button><button class="po-b po-z" id="poZoom" aria-label="הגדלה"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg></button></div>`
@@ -5990,7 +6004,8 @@ function openPhoto(ref, box) {
   poImgWatch(wrap);
   poLockZoom(true); poPinch(wrap, document.getElementById('poScroll'));
   if (PO.list.length) {
-    wrap.addEventListener('pointerdown', e => { PO.down = [e.clientX, e.clientY]; });
+    wrap.addEventListener('pointerdown', e => { PO.down = [e.clientX, e.clientY]; cancelAnimationFrame(PO.raf); });
+    document.getElementById('poScroll').addEventListener('touchstart', () => cancelAnimationFrame(PO.raf), { passive: true });
     wrap.addEventListener('click', e => {
       const h = e.target.closest('.po-hl'); if (h) { e.stopPropagation(); poSelect(+h.dataset.k); return; }
       // הקשה על כל מקום אחר בדף: עוברים לקטע (ולשלב) שבמקום הזה — בלי לצאת מהדף המלא
@@ -6192,7 +6207,9 @@ function poSelect(k, instant) {
   call.scrollTop = 0;
   call.animate([{ opacity: 0.3 }, { opacity: 1 }], { duration: 220, easing: 'ease-out' });
   // מצלמה: מביאים את המילים של השלב למרכז החלק הנראה של הצילום (אחרי שהבועה תפסה את מקומה)
-  const W = wrap.clientWidth, H = wrap.clientHeight, C = pageCrop(PO.ref);
+  const W0 = wrap.clientWidth, H0 = wrap.clientHeight, C = pageCrop(PO.ref);
+  let W = W0; if (PO.refit) { PO.refit = false; const f = poFitW(sc); if (f) W = f; }   // רוחב חדש לקטע החדש (לפי השורות שלו)
+  const H = H0 * W / W0;
   const px = l => (l / 100 * 900 - C.x0) / C.w * W, FH = (im => im && im.naturalWidth ? im.naturalHeight * 900 / im.naturalWidth : 1600)(wrap.querySelector('img')), py = t => (t / 100 * FH - C.y0) / C.h * H;   // גובה הצילום האמיתי (בדפים מ־PDF הוא לא 1600)   // מאחוזים בצילום המלא לפיקסלים בתוך הדף החתוך
   const top = Math.min(...x.rr.map(r => r.t)), bot = Math.max(...x.rr.map(r => r.t + r.h));
   const left = Math.min(...x.rr.map(r => r.l)), right = Math.max(...x.rr.map(r => r.l + r.w));
@@ -6200,7 +6217,19 @@ function poSelect(k, instant) {
   const vw = sc.clientWidth, cx = uR - uL <= vw ? (uL + uR) / 2 : (px(left) + px(right)) / 2;   // כל שורות הקטע נכנסות — הצילום לא זז לצדדים בין שלבים
   const sl = Math.max(0, Math.min(W - vw, cx - vw / 2));
   const midY = (py(top) + py(bot)) / 2;
-  sc.scrollTo({ top: Math.max(0, midY - sc.clientHeight / 2), left: sl, behavior: instant ? 'auto' : 'smooth' });
+  const vh = sc.clientHeight, st = Math.max(0, Math.min(H - vh, midY - vh / 2));
+  cancelAnimationFrame(PO.raf);
+  const setW = w => { if (W !== W0) { wrap.classList.remove('zoom'); wrap.style.width = w + 'px'; wrap.style.maxWidth = 'none'; } };
+  if (instant) { setW(W); sc.scrollLeft = sl; sc.scrollTop = st; return; }
+  // תנועה רכה אחת: רוחב + גלילה יחד (מרכז המבט עובר בקו ישר, בלי קפיצה)
+  const x0 = (sc.scrollLeft + vw / 2) / W0, y0 = (sc.scrollTop + vh / 2) / W0, x1 = (sl + vw / 2) / W, y1 = (st + vh / 2) / W;
+  const t0 = performance.now(), D = Math.min(650, 300 + Math.abs(y1 - y0) * W * 0.6), ease = t => t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+  const step = now => {
+    const t = Math.min(1, (now - t0) / D), e = ease(t), w = W0 + (W - W0) * e;
+    setW(w); sc.scrollLeft = (x0 + (x1 - x0) * e) * w - vw / 2; sc.scrollTop = (y0 + (y1 - y0) * e) * w - vh / 2;
+    if (t < 1) PO.raf = requestAnimationFrame(step);
+  };
+  PO.raf = requestAnimationFrame(step);
 }
 // הגדלה בתוך הדף המלא: הצביטה מגדילה רק את הצילום (לא את כל המסך), כך שהכותרת, ההסבר והכפתורים תמיד נשארים במקום
 function poZoomToggle(wrap) {
