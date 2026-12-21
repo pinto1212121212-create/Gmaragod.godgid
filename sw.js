@@ -4,7 +4,7 @@
 // שינוי גדול במבנה? מעלים את VERSION.
 // צילומי הדפים נשמרים במטמון קבוע (IMG) שלא נמחק בעדכון — כל צילום נשמר לפי הגרסה שלו (?i=), כך שצילום שהוחלף נטען מחדש ממילא.
 // (לפני כן כל עדכון של האתר מחק את כל הצילומים מהטלפון, והדף המלא נטען שוב מהרשת.)
-const VERSION = 'v147', IMG = 'img-keep';
+const VERSION = 'v148', IMG = 'img-keep';
 const CORE = ['./', 'index.html', 'taanit.html', 'tree.html', 'words.html', 'hitbodedut.html', 'theme.css', 'vip.css', 'prefs.js', 'loader.js', 'explain.js', 'fonts/gm2.ttf',
   'data/common.js', 'data/taanit/index.js', 'data/taanit/words.js', 'manifest.webmanifest', 'icons/icon-192.png',
   // מסכת מגילה (על הצילום של הדף עצמו)

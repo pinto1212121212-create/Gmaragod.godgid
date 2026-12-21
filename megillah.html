@@ -2348,11 +2348,14 @@ function poFitW(sc) {
   return Math.max(vw, Math.min(vw * 4, (vw - 14) * C.w / Math.max(40, r - l)));
 }
 function poApplyMode(wrap, sc, keepW) {
+  // 🎯 ״תמיד בול במרכז״: בטלפון יש שוליים ריקים בחצי רוחב המסך משני הצדדים, כך שגם שלב בקצה הדף יכול לעמוד באמצע המסך
+  if (PO.list.length && innerWidth < 1100) { const half = Math.round(sc.clientWidth / 2) + 'px'; sc.style.paddingLeft = sc.style.paddingRight = half; }
+  else sc.style.paddingLeft = sc.style.paddingRight = '';
   const set = w => { wrap.classList.remove('zoom'); wrap.style.width = w ? w + 'px' : ''; wrap.style.maxWidth = w ? 'none' : ''; };
   if (PO.mode === 'manual' && keepW) return set(keepW);
   const f = PO.mode !== 'page' ? poFitW(sc) : 0;
   if (f) return set(f);
-  if (PO.mode === 'page' && innerWidth < 1100) return set(0);
+  if (PO.mode === 'page' && innerWidth < 1100) return set(PO.list.length ? sc.clientWidth - 16 : 0);
   set(0); wrap.classList.add('zoom');
 }
 // משנה או גמרא? שלב שמתחיל ב״מתני׳״ פותח משנה, ושלב שמתחיל ב״גמ׳״ (או ״גמרא.״) פותח גמרא. ב. נפתח במשנה (תחילת המסכת)
@@ -2448,7 +2451,7 @@ function openPhoto(ref, box) {
     if (keep) {   // ממשיכים מאותה נקודה (מותאם לרוחב החדש), ומשם תנועה רכה לשלב
       const k = wrap.offsetWidth / keep.w;
       scr.scrollTop = (keep.st + keep.vh / 2) * k - scr.clientHeight / 2;
-      scr.scrollLeft = (keep.sl + keep.vw / 2) * k - scr.clientWidth / 2;
+      scr.scrollLeft = wrap.offsetLeft + (keep.sl + keep.vw / 2) * k - scr.clientWidth / 2;
     }
     (img.complete ? Promise.resolve() : new Promise(r => img.onload = r)).then(() => poSelect(PO.cur, !keep));
   } else {
@@ -2632,20 +2635,20 @@ function poSelect(k, instant) {
   const px = l => (l / 100 * 900 - C.x0) / C.w * W, FH = (im => im && im.naturalWidth ? im.naturalHeight * 900 / im.naturalWidth : 1600)(wrap.querySelector('img')), py = t => (t / 100 * FH - C.y0) / C.h * H;   // גובה הצילום האמיתי (בדפים מ־PDF הוא לא 1600)   // מאחוזים בצילום המלא לפיקסלים בתוך הדף החתוך
   const top = Math.min(...x.rr.map(r => r.t)), bot = Math.max(...x.rr.map(r => r.t + r.h));
   const left = Math.min(...x.rr.map(r => r.l)), right = Math.max(...x.rr.map(r => r.l + r.w));
-  const all = PO.list.flatMap(y => y.rr), uL = px(Math.min(...all.map(r => r.l))), uR = px(Math.max(...all.map(r => r.l + r.w)));
-  const vw = sc.clientWidth, cx = uR - uL <= vw ? (uL + uR) / 2 : (px(left) + px(right)) / 2;   // כל שורות הקטע נכנסות — הצילום לא זז לצדדים בין שלבים
-  const sl = Math.max(0, Math.min(W - vw, cx - vw / 2));
+  const vw = sc.clientWidth, cx = (px(left) + px(right)) / 2, oL = wrap.offsetLeft;   // השלב עצמו — בדיוק באמצע המסך (המשתמש: ״שתמיד זה יהיה בול במרכז״)
+  const pad = parseFloat(sc.style.paddingLeft) || 0;
+  const sl = pad ? oL + cx - vw / 2 : Math.max(0, Math.min(W - vw, cx - vw / 2));
   const midY = (py(top) + py(bot)) / 2;
   const vh = sc.clientHeight, st = Math.max(0, Math.min(H - vh, midY - vh / 2));
   cancelAnimationFrame(PO.raf);
   const setW = w => { if (W !== W0) { wrap.classList.remove('zoom'); wrap.style.width = w + 'px'; wrap.style.maxWidth = 'none'; } };
   if (instant) { setW(W); sc.scrollLeft = sl; sc.scrollTop = st; return; }
   // תנועה רכה אחת: רוחב + גלילה יחד (מרכז המבט עובר בקו ישר, בלי קפיצה)
-  const x0 = (sc.scrollLeft + vw / 2) / W0, y0 = (sc.scrollTop + vh / 2) / W0, x1 = (sl + vw / 2) / W, y1 = (st + vh / 2) / W;
+  const x0 = (sc.scrollLeft - oL + vw / 2) / W0, y0 = (sc.scrollTop + vh / 2) / W0, x1 = (sl - oL + vw / 2) / W, y1 = (st + vh / 2) / W;
   const t0 = performance.now(), D = Math.min(650, 300 + Math.abs(y1 - y0) * W * 0.6), ease = t => t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
   const step = now => {
     const t = Math.min(1, (now - t0) / D), e = ease(t), w = W0 + (W - W0) * e;
-    setW(w); sc.scrollLeft = (x0 + (x1 - x0) * e) * w - vw / 2; sc.scrollTop = (y0 + (y1 - y0) * e) * w - vh / 2;
+    setW(w); sc.scrollLeft = oL + (x0 + (x1 - x0) * e) * w - vw / 2; sc.scrollTop = (y0 + (y1 - y0) * e) * w - vh / 2;
     if (t < 1) PO.raf = requestAnimationFrame(step);
   };
   PO.raf = requestAnimationFrame(step);
@@ -2664,7 +2667,7 @@ function poPinch(wrap, sc) {
   sc.addEventListener('touchstart', e => {
     if (e.touches.length !== 2) return;
     const r = sc.getBoundingClientRect(), mx = (e.touches[0].clientX + e.touches[1].clientX) / 2 - r.left, my = (e.touches[0].clientY + e.touches[1].clientY) / 2 - r.top;
-    g = { d: dist(e.touches), w: wrap.offsetWidth, fx: (sc.scrollLeft + mx) / wrap.offsetWidth, fy: (sc.scrollTop + my) / wrap.offsetHeight, mx, my };
+    g = { d: dist(e.touches), w: wrap.offsetWidth, fx: (sc.scrollLeft + mx - wrap.offsetLeft) / wrap.offsetWidth, fy: (sc.scrollTop + my) / wrap.offsetHeight, mx, my };
     PO.pinched = true; PO.mode = 'manual';
   }, { passive: true });
   sc.addEventListener('touchmove', e => {
@@ -2672,7 +2675,7 @@ function poPinch(wrap, sc) {
     e.preventDefault();
     const vw = sc.clientWidth, w = Math.max(vw - 16, Math.min(vw * 4.5, g.w * dist(e.touches) / g.d));
     wrap.style.width = w + 'px'; wrap.style.maxWidth = 'none';
-    sc.scrollLeft = g.fx * w - g.mx; sc.scrollTop = g.fy * wrap.offsetHeight - g.my;
+    sc.scrollLeft = wrap.offsetLeft + g.fx * w - g.mx; sc.scrollTop = g.fy * wrap.offsetHeight - g.my;
   }, { passive: false });
   sc.addEventListener('touchend', e => { if (e.touches.length < 2) { g = null; setTimeout(() => PO.pinched = false, 350); } });
 }
