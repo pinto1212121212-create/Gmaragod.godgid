@@ -4,12 +4,12 @@
 // שינוי גדול במבנה? מעלים את VERSION.
 // צילומי הדפים נשמרים במטמון קבוע (IMG) שלא נמחק בעדכון — כל צילום נשמר לפי הגרסה שלו (?i=), כך שצילום שהוחלף נטען מחדש ממילא.
 // (לפני כן כל עדכון של האתר מחק את כל הצילומים מהטלפון, והדף המלא נטען שוב מהרשת.)
-const VERSION = 'v155', IMG = 'img-keep';
+const VERSION = 'v156', IMG = 'img-keep';
 const CORE = ['./', 'index.html', 'taanit.html', 'tree.html', 'words.html', 'hitbodedut.html', 'theme.css', 'vip.css', 'prefs.js', 'loader.js', 'explain.js', 'fonts/gm2.ttf',
   'data/common.js', 'data/taanit/index.js', 'data/taanit/words.js', 'manifest.webmanifest', 'icons/icon-192.png',
   // מסכת מגילה (על הצילום של הדף עצמו)
   'megillah.html', 'tree-megillah.html', 'data/megillah/index.js'];
-const MEG = ['2a', '2b', '3a', '3b', '4a', '4b', '5a', '5b', '6a', '6b', '7a', '7b', '8a', '8b', '9a', '9b', '10a', '10b', '11a', '11b', '12a', '12b', '13a', '13b', '14a', '14b', '15a', '15b', '16a'];   // הדפים הבנויים במגילה
+const MEG = ['2a', '2b', '3a', '3b', '4a', '4b', '5a', '5b', '6a', '6b', '7a', '7b', '8a', '8b', '9a', '9b', '10a', '10b', '11a', '11b', '12a', '12b', '13a', '13b', '14a', '14b', '15a', '15b', '16a', '16b'];   // הדפים הבנויים במגילה
 // רשימת הדפים הבנויים — מהמפה של המסכת (MAS), כך שאין צורך לעדכן כאן כשמוסיפים דף
 let PAGES = []; try { importScripts('data/taanit/index.js'); PAGES = MAS.refs; } catch (e) {}
 self.addEventListener('install', e => {
