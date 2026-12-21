@@ -1363,6 +1363,9 @@ try { if (sessionStorage.getItem('gemara:pomode3') !== '0' && localStorage.getIt
   .po-hl.hl-c { --hc: 255,210,80; --hl: 200,140,0; }
   .po-hl.hl-n, .po-hl.hl-s { --hc: 150,200,240; --hl: 40,110,190; }
   .po-hl.hl-k { --hc: 205,180,240; --hl: 120,70,190; }
+  /* 💓 פעימה: המילים של השלב גדלות לרגע וחוזרות (העתק מוגדל של אותו חלק בצילום, צבוע בצבע התפקיד) */
+  .po-pulse { position: absolute; pointer-events: none; border-radius: 4px; background-repeat: no-repeat; background-blend-mode: multiply; z-index: 3;
+    box-shadow: 0 6px 18px rgba(0,0,0,.35); will-change: transform; }
 
   .takhles { flex: 1 0 100%; margin-top: 9px; padding: 8px 11px; border-radius: 10px; font-size: 15px; line-height: 1.6;
     background: rgba(200,168,90,0.12); border-right: 3px solid var(--gold); color: var(--parchment); }
@@ -2643,7 +2646,7 @@ function poSelect(k, instant) {
   const vh = sc.clientHeight, st = Math.max(0, Math.min(H - vh, midY - vh / 2));
   cancelAnimationFrame(PO.raf);
   const setW = w => { if (W !== W0) { wrap.classList.remove('zoom'); wrap.style.width = w + 'px'; wrap.style.maxWidth = 'none'; } };
-  if (instant) { setW(W); sc.scrollLeft = sl; sc.scrollTop = st; return; }
+  if (instant) { setW(W); sc.scrollLeft = sl; sc.scrollTop = st; poPulse(k, 120); return; }
   // תנועה רכה אחת: רוחב + גלילה יחד (מרכז המבט עובר בקו ישר, בלי קפיצה)
   const x0 = (sc.scrollLeft - oL + vw / 2) / W0, y0 = (sc.scrollTop + vh / 2) / W0, x1 = (sl - oL + vw / 2) / W, y1 = (st + vh / 2) / W;
   const t0 = performance.now(), D = Math.min(650, 300 + Math.abs(y1 - y0) * W * 0.6), ease = t => t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
@@ -2653,6 +2656,25 @@ function poSelect(k, instant) {
     if (t < 1) PO.raf = requestAnimationFrame(step);
   };
   PO.raf = requestAnimationFrame(step);
+  poPulse(k, D + 40);   // אחרי שהמצלמה הגיעה
+}
+// 💓 הפעימה (המשתמש: ״שברגע שאגיע לקטע האותיות יגדלו קצת״): לחצי שנייה המילים של השלב גדלות וחוזרות — בלי להסתיר שום מילה לאורך זמן
+function poPulse(k, delay) {
+  clearTimeout(PO.pt); document.querySelectorAll('.po-pulse').forEach(e => e.remove());
+  if (document.documentElement.classList.contains('p-rm') || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
+  PO.pt = setTimeout(() => {
+    const wrap = document.getElementById('poWrap'); if (!wrap || PO.cur !== k) return;
+    const full = wrap.querySelector('.po-full'), img = full && full.querySelector('img'); if (!img || !img.naturalWidth) return;
+    const FW = img.offsetWidth, FH = img.offsetHeight, src = (img.currentSrc || img.src).replace(/"/g, '');
+    full.querySelectorAll(`.po-hl[data-k="${k}"]`).forEach((h, j) => {
+      const d = document.createElement('div'); d.className = 'po-pulse';
+      d.style.cssText = `left:${h.style.left};top:${h.style.top};width:${h.style.width};height:${h.style.height};background-image:url("${src}");background-size:${FW}px ${FH}px;background-position:${-h.offsetLeft}px ${-h.offsetTop}px;background-color:rgba(${getComputedStyle(h).getPropertyValue('--hc').trim()},.85)`;
+      full.appendChild(d);
+      const a = d.animate([{ transform: 'scale(1)', opacity: 0 }, { transform: 'scale(1.16)', opacity: 1, offset: .35 }, { transform: 'scale(1.16)', opacity: 1, offset: .6 }, { transform: 'scale(1)', opacity: 1 }],
+        { duration: 950, delay: j * 45, easing: 'ease-in-out', fill: 'both' });
+      a.onfinish = () => d.remove();
+    });
+  }, delay);
 }
 // הגדלה בתוך הדף המלא: הצביטה מגדילה רק את הצילום (לא את כל המסך), כך שהכותרת, ההסבר והכפתורים תמיד נשארים במקום
 function poZoomToggle(wrap) {
