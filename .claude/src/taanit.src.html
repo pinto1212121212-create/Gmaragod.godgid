@@ -2200,6 +2200,7 @@ const isLoaded = ref => !isBuilt(ref) || LOADED.has(ref);
 function loadPage(ref) {
   if (isLoaded(ref)) return Promise.resolve(true);
   if (PAGE_WAIT[ref]) return PAGE_WAIT[ref];
+  poWarm(ref);   // הצילום המלא מתחיל לרדת יחד עם הנתונים (ולא רק אחרי שהם נטענו)
   const study = loadScript(`taanit-data/${ref}.js?v=${DATA_V[ref]}`);
   PAGE_WAIT[ref] = Promise.all([loadPack(ref), study]).then(([a, b]) => {
     delete PAGE_WAIT[ref];
@@ -2219,11 +2220,17 @@ function pageLoading() {
   if (st) st.innerHTML = '<section class="scene active"><div class="stub"><div class="stub-icon">⏳</div><h3>טוען את הדף…</h3></div></section>';
 }
 // טעינה מוקדמת של הדפים השכנים ברקע, כדי שהמעבר אליהם יהיה מיידי
+// מחממים את הצילום המלא של דף (הדף המלא נפתח כברירת מחדל) — פעם אחת לכל דף
+const PO_WARM = {};
+function poWarm(ref) {
+  if (!ref || PO_WARM[ref] || EDITION.has(ref) || !isBuilt(ref) || !(MAS.marks[ref] || []).length) return;
+  const im = new Image(); im.decoding = 'async'; im.src = imgUrl(ref, 'full'); PO_WARM[ref] = im;
+}
 function prefetchNear(ref) {
   const i = allRefs.indexOf(ref), near = [allRefs[i + 1], allRefs[i - 1]].filter(r => r && isBuilt(r) && !isLoaded(r));
   // וגם הצילום של הקטע הראשון בדף השכן, כדי שהמעבר בחצים יציג את הדף מיד
   const imgs = [allRefs[i + 1], allRefs[i - 1]].filter(r => r && isBuilt(r) && !EDITION.has(r)).map(r => imgUrl(r, (MAS.marks[r] || [0])[0] || 0));
-  const run = () => { near.forEach(r => loadPage(r)); imgs.forEach(u => { const im = new Image(); im.decoding = 'async'; im.src = u; }); };
+  const run = () => { near.forEach(r => loadPage(r)); [allRefs[i + 1], allRefs[i - 1]].forEach(poWarm); imgs.forEach(u => { const im = new Image(); im.decoding = 'async'; im.src = u; }); };
   (window.requestIdleCallback || (f => setTimeout(f, 1200)))(run);
 }
 
