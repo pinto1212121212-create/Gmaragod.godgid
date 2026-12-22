@@ -2157,7 +2157,7 @@ try { if (sessionStorage.getItem('gemara:pomode3') !== '0' && localStorage.getIt
 </div>
 
 <script src="data/common.js?v=b760e2dd"></script>
-<script src="data/megillah/index.js?v=f506c117"></script>
+<script src="data/megillah/index.js?v=b5d8a796"></script>
 <script src="loader.js?v=dce2eb08"></script>
 <script src="explain.js?v=221640a8"></script>
 <script>
@@ -2194,7 +2194,7 @@ for (let d = 2; d <= 32; d++) {
 }
 
 // ===== 📦 טעינת דף לפי דרישה: התוכן של כל דף נמצא ב־megillah-data/<ref>.js (נבנה ע״י .claude/tools/build.py) =====
-const DATA_V = {"2a": "7bcedc26", "2b": "40d5083d", "3a": "bd267cae", "3b": "85d8a847", "4a": "50ce051a", "4b": "a04509d7", "5a": "16ff6bfb", "5b": "c2f5777e", "6a": "f9a03276", "6b": "8c9a19af", "7a": "33d61a3f", "7b": "7dcf3f1c", "8a": "bf9ed6d4", "8b": "52baa490", "9a": "8f516af2", "9b": "cde7cd07", "10a": "da70b6cd", "10b": "46c2849d", "11a": "6db99dc7", "11b": "f88b4fdf", "12a": "b35b7b23", "12b": "a299ed8c", "13a": "e0b9c8e5", "13b": "83fb88ea", "14a": "94b8a60f", "14b": "2b75e78c", "15a": "c21cd0f7", "15b": "c17a06cd", "16a": "67903619", "16b": "e7a59dba"};
+const DATA_V = {"2a": "7bcedc26", "2b": "40d5083d", "3a": "bd267cae", "3b": "85d8a847", "4a": "50ce051a", "4b": "a04509d7", "5a": "16ff6bfb", "5b": "c2f5777e", "6a": "f9a03276", "6b": "8c9a19af", "7a": "33d61a3f", "7b": "7dcf3f1c", "8a": "bf9ed6d4", "8b": "52baa490", "9a": "8f516af2", "9b": "cde7cd07", "10a": "da70b6cd", "10b": "3f5531cc", "11a": "6db99dc7", "11b": "f88b4fdf", "12a": "32e1e6f3", "12b": "a299ed8c", "13a": "e0b9c8e5", "13b": "83fb88ea", "14a": "94b8a60f", "14b": "2b75e78c", "15a": "c21cd0f7", "15b": "c17a06cd", "16a": "67903619", "16b": "406f0109"};
 const LOADED = new Set(), PAGE_WAIT = {};
 const isBuilt = ref => Object.prototype.hasOwnProperty.call(DATA_V, ref);
 const isLoaded = ref => !isBuilt(ref) || LOADED.has(ref);
