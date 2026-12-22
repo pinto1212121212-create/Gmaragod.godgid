@@ -166,7 +166,7 @@ else if (/[?&]source=app\b/.test(location.search)) { let h = '', m = 'taanit'; t
 
   <div class="mgrid">
   <div class="m-card">
-    <div class="m-head"><div class="m-name">תענית</div><div class="m-range">ב׳ ע״א עד ט׳ ע״א</div></div>
+    <div class="m-head"><div class="m-name">תענית</div><div class="m-range" id="rgTaanit">ב׳ ע״א עד י״ב ע״א</div></div>
     <p class="m-desc">כל סוגיה מפורקת לשלבים: שאלה, תירוץ, דחייה ומסקנה. כל שלב מסומן על צילום הדף, עם תרגום מילה במילה.</p>
     <div class="m-feat"><span>צילום הדף</span><span>מילה במילה</span><span>בתכלס</span><span>מקורות זה מול זה</span><span>עץ הסוגיה</span></div>
     <div class="m-acts">
@@ -177,7 +177,7 @@ else if (/[?&]source=app\b/.test(location.search)) { let h = '', m = 'taanit'; t
   </div>
 
   <div class="m-card">
-    <div class="m-head"><div class="m-name">מגילה</div><div class="m-range">ב׳ ע״א עד ז׳ ע״ב</div></div>
+    <div class="m-head"><div class="m-name">מגילה</div><div class="m-range" id="rgMeg">ב׳ ע״א עד ט״ז ע״ב</div></div>
     <p class="m-desc">לומדים על הצילום של הדף עצמו: כל שלב מסומן במילים המדויקות, עם רש״י, תוספות, מילה במילה ועץ הסוגיה.</p>
     <div class="m-feat"><span>הדף המקורי</span><span>מילה במילה</span><span>רש״י</span><span>בתכלס</span><span>עץ הסוגיה</span></div>
     <div class="m-acts">
@@ -245,6 +245,8 @@ const pct = r => { const e = RD[r]; return e && e.n ? Math.min(100, Math.round(1
 document.getElementById('taanitAmudim').innerHTML = Object.entries(AM).map(([r, n]) => { const p = pct(r);
   return `<a href="taanit.html#${r}" onclick="go('taanit')" class="${tp && tp.ref === r ? 'here' : ''}${p >= 100 ? ' done' : ''}" style="--p:${p}%"${p ? ` title="נלמדו ${p}%"` : ''}>${n}${p >= 100 ? ' ✓' : ''}</a>`; }).join('');
 { const mp = read('gemara:megillah'), MR = read('gemara:megillah:read') || {};
+  // טווח הדפים בכרטיס — מהרשימה עצמה, כדי שלא יישאר ישן כשמוסיפים דף
+  for (const [id, m] of [['rgTaanit', AM], ['rgMeg', AM_MEG]]) { const v = Object.values(m), el = document.getElementById(id); if (el && v.length) el.textContent = v[0] + ' עד ' + v[v.length - 1]; }
   document.getElementById('megAmudim').innerHTML = Object.entries(AM_MEG).map(([r, n]) => { const e = MR[r], p = e && e.n ? Math.min(100, Math.round(100 * (e.s || []).length / e.n)) : 0;
     return `<a href="megillah.html#${r}" onclick="go('megillah')" class="${mp && mp.ref === r ? 'here' : ''}${p >= 100 ? ' done' : ''}" style="--p:${p}%">${n}${p >= 100 ? ' ✓' : ''}</a>`; }).join(''); }
 // 🔖 לאחרונה: 3 מקומות אחרונים (חוץ מ״המשך״)

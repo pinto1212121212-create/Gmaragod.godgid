@@ -91,3 +91,8 @@ html.p-hc .m-card, html.p-hc .q-it { border-color: var(--t-gold) !important; }
 .bl-arrow { color: var(--t-gold); font-weight: 400; }
 
 .hp > i { font-style: normal; font-family: 'Frank Ruhl Libre', serif; font-weight: 700; color: var(--t-gold); }
+
+/* ♿ אזור מגע של 36px לפחות לכפתורים קטנים — בלי לשנות את המראה (שכבה שקופה סביב הכפתור) */
+#helpClose, .bt-rs, .st-full, .mt-tree, .bp-x, .dock-x, .dock-big { position: relative; }
+#helpClose::after, .bt-rs::after, .st-full::after, .mt-tree::after, .bp-x::after, .dock-x::after, .dock-big::after {
+  content: ''; position: absolute; left: 50%; top: 50%; width: max(100%, 40px); height: max(100%, 40px); transform: translate(-50%, -50%); }

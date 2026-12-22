@@ -51,6 +51,7 @@ for D in mods:
     order = []
     def node(k, ch):
         order.append(k); si, bi = map(int, k.split(':')); b = S[si]['beats'][bi]; t, e = D.NODE[k]
+        if len(re.sub(r'<[^>]+>', '', e).split()) <= 3 and b[5]: e = b[5]   # הסבר של מילה־שתיים (״פסוק.״) — לוקחים את ה״בתכלס״ של השלב
         n = {'r': 'c' if 'מסקנה' in b[1] else RM[b[0]], 'w': b[1], 't': t, 'e': e, 's': si}
         if ch: n['k'] = [node(c2, cc) for c2, cc in ch]
         return n
