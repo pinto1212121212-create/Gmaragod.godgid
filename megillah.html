@@ -2594,9 +2594,15 @@ function poImgWatch(wrap) {
   const img = wrap.querySelector('img'); let tries = 0;
   const box = document.getElementById('photoOverlay'); wrap = box;   // המצב (טוען / נכשל) על החלון, כדי שההודעה תמיד תיראה
   // נטען = יש פיקסלים וגם הפענוח הצליח (בטלפון קרה שהתמונה ״נטענה״ אבל הוצגה לבנה)
-  const ok = () => { if (!img.naturalWidth) return fail(); (img.decode ? img.decode() : Promise.resolve()).then(() => wrap.classList.remove('loading', 'failed'), () => fail()); };
+  // צילום ״לבן״: בטלפון קרה שהתמונה נטענה ופוענחה אבל הוצגה ריקה (עותק פגום בשמור). בודקים כמה נקודות באמצע הדף — דף גמרא אף פעם לא לבן לגמרי
+  const blank = () => { try { const c = document.createElement('canvas'); c.width = c.height = 24; const g = c.getContext('2d');
+    g.drawImage(img, img.naturalWidth * .3, img.naturalHeight * .25, img.naturalWidth * .4, img.naturalHeight * .5, 0, 0, 24, 24);
+    const d = g.getImageData(0, 0, 24, 24).data; let dark = 0; for (let i = 0; i < d.length; i += 4) if (d[i] + d[i + 1] + d[i + 2] < 600) dark++; return dark < 4; } catch (e) { return false; } };
+  const ok = () => { if (!img.naturalWidth) return fail(); (img.decode ? img.decode() : Promise.resolve()).then(() => blank() ? fail() : wrap.classList.remove('loading', 'failed'), () => fail()); };
   if (!img.complete) wrap.classList.add('loading');
-  setTimeout(() => { if (img.isConnected && !(img.complete && img.naturalWidth)) fail(); }, 10000);   // נתקע ברשת חלשה: מנסים שוב
+  // נתקע ברשת חלשה: מנסים שוב — אבל לא מתחילים מחדש הורדה שעדיין מתקדמת (צילום שכבר התחיל להופיע מקבל עוד זמן)
+  const stuck = t => setTimeout(() => { if (!img.isConnected || (img.complete && img.naturalWidth)) return; if (img.naturalWidth && t < 40000) return stuck(t + 10000); fail(); }, 10000);
+  stuck(10000);
   function fail() {
     if (tries++ < 3) { wrap.classList.add('loading'); setTimeout(() => { img.src = img.getAttribute('src').split('&r=')[0] + (img.getAttribute('src').includes('?') ? '&' : '?') + 'r=' + Date.now(); }, 700 * tries); }
     else { wrap.classList.remove('loading'); wrap.classList.add('failed'); const l = box.querySelector('.po-load'); if (l) { l.innerHTML = 'הדף לא נטען. <button type="button">נסה שוב</button>'; l.querySelector('button').onclick = e => { e.stopPropagation(); tries = 0; wrap.classList.add('loading'); l.textContent = 'טוען את הדף…'; img.src = img.getAttribute('src').split('&r=')[0] + (img.getAttribute('src').includes('?') ? '&' : '?') + 'r=' + Date.now(); }; } }
