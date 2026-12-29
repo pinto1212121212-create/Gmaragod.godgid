@@ -4,7 +4,7 @@
 // שינוי גדול במבנה? מעלים את VERSION.
 // צילומי הדפים נשמרים במטמון קבוע (IMG) שלא נמחק בעדכון — כל צילום נשמר לפי הגרסה שלו (?i=), כך שצילום שהוחלף נטען מחדש ממילא.
 // (לפני כן כל עדכון של האתר מחק את כל הצילומים מהטלפון, והדף המלא נטען שוב מהרשת.)
-const VERSION = 'v183', IMG = 'img-keep';
+const VERSION = 'v184', IMG = 'img-keep';
 const CORE = ['./', 'index.html', 'taanit.html', 'tree.html', 'words.html', 'hitbodedut.html', 'theme.css', 'vip.css', 'prefs.js', 'loader.js', 'explain.js', 'fonts/gm2.ttf',
   'data/common.js', 'data/taanit/index.js', 'data/taanit/words.js', 'manifest.webmanifest', 'icons/icon-192.png',
   // מסכת מגילה (על הצילום של הדף עצמו)
@@ -16,7 +16,9 @@ self.addEventListener('install', e => {
   e.waitUntil(caches.open('core-' + VERSION).then(c => c.addAll(CORE)).then(() => self.skipWaiting()));
   caches.open(IMG).then(c => Promise.all(PAGES.map(p => c.add('taanit-img/' + p + '-full.jpg' + (MAS.iv && MAS.iv[p] ? '?i=' + MAS.iv[p] : '')).catch(() => {}))));
   // התוכן של כל דף (taanit-data/ + data/<מסכת>/) — נשמר מראש ברקע, כדי שכל הדפים ייפתחו גם בלי אינטרנט
-  caches.open('core-' + VERSION).then(c => Promise.all(PAGES.flatMap(p => ['taanit-data/' + p + '.js', 'data/taanit/' + p + '.js']).concat(MEG.flatMap(p => ['megillah-data/' + p + '.js', 'data/megillah/' + p + '.js'])).map(u => c.add(u).catch(() => {}))));
+  // (אחד אחרי השני ולאט — 100 בקשות בבת אחת חסמו בטלפון את הצילום שעל המסך אחרי כל עדכון)
+  const urls = PAGES.flatMap(p => ['taanit-data/' + p + '.js', 'data/taanit/' + p + '.js']).concat(MEG.flatMap(p => ['megillah-data/' + p + '.js', 'data/megillah/' + p + '.js']));
+  caches.open('core-' + VERSION).then(async c => { for (const u of urls) { await c.add(u).catch(() => {}); await new Promise(z => setTimeout(z, 400)); } });
 });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== IMG && !k.endsWith(VERSION)).map(k => caches.delete(k))))
@@ -32,7 +34,9 @@ self.addEventListener('fetch', e => {
     e.respondWith(caches.open(IMG).then(async c => {
       // ?r=... = ניסיון חוזר אחרי צילום שלא נטען / הוצג לבן: לא מהשמור (אולי העותק שם פגום) — מהרשת, ומחליפים את השמור
       const retry = u.searchParams.has('r'), hit = retry ? null : await c.match(key);
-      const net = fetch(retry ? new Request(r.url, { cache: 'reload' }) : r).then(res => { if (res.ok && /^image\//.test(res.headers.get('content-type') || '')) c.put(new Request(key), res.clone()); return res; })
+      // רשת שנתקעה (קורה בטלפון): לא מחכים לנצח — אחרי 15 שניות בלי תשובה מוותרים, והדף מנסה שוב
+      const ac = new AbortController(), to = setTimeout(() => ac.abort(), 15000);
+      const net = fetch(retry ? new Request(r.url, { cache: 'reload', signal: ac.signal }) : new Request(r, { signal: ac.signal })).finally(() => clearTimeout(to)).then(res => { if (res.ok && /^image\//.test(res.headers.get('content-type') || '')) c.put(new Request(key), res.clone()); return res; })
         .catch(() => hit || caches.match(r, { ignoreSearch: true }).then(m => m || Response.error()));
       return hit || net;
     }));
