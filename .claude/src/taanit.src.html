@@ -12577,7 +12577,7 @@ function exTabHTML(ref, si) {
   const own = EXPLAIN[`${ref}:${si}`];
   const all = [...new Set(Object.keys(EXPLAIN).filter(k => k.startsWith(ref + ':')).map(k => EXPLAIN[k]))];
   if (!own && !all.length) return '';
-  const big = n => `<button type="button" class="ex-tab-img" onclick="openExplain('${n}')" aria-label="פתח את האיור"><img src="explain/${n}.jpg" loading="lazy" alt=""></button>`;
+  const big = n => `<button type="button" class="ex-tab-img" onclick="openExplain('${n}')" aria-label="פתח את האיור"><img src="${exSrc(n)}" loading="lazy" alt=""></button>`;
   return own ? explainCardN(own) + big(own) + all.filter(n => n !== own).map(explainCardN).join('')
     : `<div class="ex-tab-no">לקטע הזה אין איור משלו. האיורים של הדף:</div>${all.map(explainCardN).join('')}`;
 }
