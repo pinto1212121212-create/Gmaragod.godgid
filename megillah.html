@@ -2234,7 +2234,12 @@ function prefetchNear(ref) {
   // וגם הצילום של הקטע הראשון בדף השכן, כדי שהמעבר בחצים יציג את הדף מיד
   const imgs = [allRefs[i + 1], allRefs[i - 1]].filter(r => r && isBuilt(r) && !EDITION.has(r)).map(r => imgUrl(r, (MAS.marks[r] || [0])[0] || 0));
   const run = () => { near.forEach(r => loadPage(r)); [allRefs[i + 1], allRefs[i - 1]].forEach(poWarm); imgs.forEach(u => { const im = new Image(); im.decoding = 'async'; im.src = u; }); };
-  (window.requestIdleCallback || (f => setTimeout(f, 1200)))(run);
+  // לא מתחרים ברשת עם הצילום שעל המסך: מחכים שהדף המלא ייטען (עד 25 שניות)
+  let waited = 0;
+  const later = () => { const po = document.getElementById('photoOverlay');
+    if (po && po.classList.contains('loading') && waited < 25000) { waited += 1500; return setTimeout(later, 1500); }
+    (window.requestIdleCallback || (f => setTimeout(f, 1200)))(run); };
+  setTimeout(later, 300);
 }
 
 // ---------- helpers for building scenes ----------
@@ -2420,7 +2425,7 @@ function openPhoto(ref, box) {
     return;
   }
   ov.innerHTML = `<div class="po-bar">${PO.list.length ? poDafBtn(-1) : ''}<span class="po-pick" role="button" tabindex="0" onclick="openPicker(true)" onkeydown="if(event.key==='Enter')openPicker(true)" aria-label="בחר דף">${AMUD_NAME[ref]}${PO.list.length ? ` · קטע ${state.sceneIdx + 1}: ${(sc.title || '').replace(/<[^>]+>/g, '')}` : box ? ' · המקום מסומן' : ' · כל קטע ממוספר לפי הסצנה שמסבירה אותו'} <i aria-hidden="true">▾</i></span>${PO.list.length ? poDafBtn(1) : ''}${EDITION.has(ref) ? '<button type="button" class="ed-sw" onclick="edFromPhoto()" aria-label="המהדורה שלנו">מהדורה שלנו</button>' : ''}<button class="modal-close${PO.back ? ' po-back' : ''}" onclick="closePhoto()" aria-label="${PO.back ? 'חזרה לעץ' : 'סגור'}">${PO.back ? '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="2"/><circle cx="6" cy="19" r="2"/><circle cx="18" cy="19" r="2"/><circle cx="12" cy="19" r="2"/><path d="M12 7v10M12 12H6v5M12 12h6v5"/></svg> חזרה לעץ' : '✕'}</button></div>
-    <div class="po-scroll" id="poScroll"><div class="po-wrap zoom" id="poWrap" style="${pageCrop(ref).wrap}"><div class="po-full" style="${pageCrop(ref).inner}"><img src="${imgUrl(ref, 'full')}" alt="${AMUD_NAME[ref]}" width="900" height="1600" decoding="async">${marks}</div></div><div class="po-load" aria-live="polite">טוען את הדף…</div></div>
+    <div class="po-scroll" id="poScroll"><div class="po-wrap zoom" id="poWrap" style="${pageCrop(ref).wrap}"><div class="po-full" style="${pageCrop(ref).inner}"><img fetchpriority="high" src="${imgUrl(ref, 'full')}" alt="${AMUD_NAME[ref]}" width="900" height="1600" decoding="async">${marks}</div></div><div class="po-load" aria-live="polite">טוען את הדף…</div></div>
     ${PO.list.length ? `<div class="po-call" id="poCall"></div><div class="po-nav"><button class="po-b" id="poPrev" aria-label="השלב הקודם">▶</button><div class="po-dots" id="poDots">${PO.list.map((x, k) => `<i class="hl-${x.role}" data-k="${k}"></i>`).join('')}</div><button class="po-b" id="poNext" aria-label="השלב הבא">◀</button><button class="po-b po-z" id="poZoom" aria-label="הגדלה"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg></button></div>`
       : '<div class="po-hint">הקשה על התמונה: הגדלה / הקטנה</div>'}`;
   ov.classList.add('open');
