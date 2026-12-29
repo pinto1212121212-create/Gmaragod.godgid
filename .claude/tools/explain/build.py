@@ -25,3 +25,10 @@ subprocess.run(['node', os.path.join(OUT, 'shot.js'), OUT, *names], check=True, 
 for n in names:
     im = Image.open(os.path.join(OUT, n + '.png')).convert('RGB'); im = im.resize((1200, round(im.height * 1200 / im.width)), Image.LANCZOS)
     im.save(os.path.join(ROOT, 'explain', n + '.jpg'), quality=84, optimize=True); print('explain/' + n + '.jpg', im.size)
+# 🔄 גרסה לכל איור (EXV ב־explain.js): איור שנבנה מחדש מקבל כתובת חדשה, ולכן הטלפון לא מציג את העותק השמור הישן
+import hashlib, json as _j
+ev = {os.path.basename(f)[:-4]: hashlib.md5(open(f, 'rb').read()).hexdigest()[:8] for f in sorted(glob.glob(os.path.join(ROOT, 'explain', '*.jpg')))}
+xp = os.path.join(ROOT, 'explain.js'); xs = open(xp, encoding='utf-8').read()
+line = 'const EXV = ' + _j.dumps(ev, separators=(',', ':')) + ';'
+xs = re.sub(r'^const EXV = .*;$', lambda m: line, xs, flags=re.M) if re.search(r'^const EXV = ', xs, re.M) else xs.replace('\nfunction explainCardN', '\n' + line + '\nconst exSrc = n => `explain/${n}.jpg` + (EXV[n] ? `?i=${EXV[n]}` : \'\');\nfunction explainCardN', 1)
+open(xp, 'w', encoding='utf-8').write(xs)

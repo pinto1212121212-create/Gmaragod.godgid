@@ -392,7 +392,7 @@
 <script src="data/common.js?v=b760e2dd"></script>
 <script src="data/taanit/index.js?v=024536df"></script>
 <script src="loader.js?v=dce2eb08"></script>
-<script src="explain.js?v=221640a8"></script>
+<script src="explain.js?v=7e668b87"></script>
 <script>
 const ROLE = { m: ['●', 'משנה / מקור'], q: ['●', 'שאלה'], x: ['●', 'דחייה'], a: ['●', 'תירוץ'], c: ['●', 'מסקנה'], n: ['●', 'מעשה / ראיה'], k: ['●', 'הסבר'] };
 const COL = { m: '#5fb2ff', q: '#ff5d72', x: '#ff5d72', a: '#6fd35c', c: '#ffc94d', n: '#c8a85a', k: '#b296ff' };
@@ -592,7 +592,7 @@ function exPick(ex) {   // כמה איורים לסוגיה: תפריט בחיר
   let m = document.getElementById('exPick');
   if (!m) { m = document.createElement('div'); m.id = 'exPick'; m.className = 'ex-pick'; document.body.appendChild(m);
     m.addEventListener('click', e => { if (e.target === m) m.hidden = true; }); }
-  m.innerHTML = `<div class="ex-pbox"><b>🖼️ הסברים מאוירים לסוגיה</b>${ex.map(x => `<button type="button" data-x="${x}"><img src="explain/${x}.jpg" alt="">${EXPLAIN_TITLE[x] || x}</button>`).join('')}<button type="button" class="ex-pc">סגור</button></div>`;
+  m.innerHTML = `<div class="ex-pbox"><b>🖼️ הסברים מאוירים לסוגיה</b>${ex.map(x => `<button type="button" data-x="${x}"><img src="${exSrc(x)}" alt="">${EXPLAIN_TITLE[x] || x}</button>`).join('')}<button type="button" class="ex-pc">סגור</button></div>`;
   m.querySelectorAll('[data-x]').forEach(b => b.onclick = () => { m.hidden = true; openExplain(b.dataset.x); });
   m.querySelector('.ex-pc').onclick = () => { m.hidden = true; };
   m.hidden = false;

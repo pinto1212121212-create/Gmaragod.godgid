@@ -2190,7 +2190,7 @@ try { if (sessionStorage.getItem('gemara:pomode3') !== '0' && localStorage.getIt
 <script src="data/common.js?v=b760e2dd"></script>
 <script src="data/megillah/index.js?v=fa4f9389"></script>
 <script src="loader.js?v=dce2eb08"></script>
-<script src="explain.js?v=221640a8"></script>
+<script src="explain.js?v=7e668b87"></script>
 <script>
 // =======================================================
 // PEREK DATA — מסכת מגילה
@@ -3756,7 +3756,7 @@ function exTabHTML(ref, si) {
   const own = EXPLAIN[`${ref}:${si}`];
   const all = [...new Set(Object.keys(EXPLAIN).filter(k => k.startsWith(ref + ':')).map(k => EXPLAIN[k]))];
   if (!own && !all.length) return '';
-  const big = n => `<button type="button" class="ex-tab-img" onclick="openExplain('${n}')" aria-label="פתח את האיור"><img src="explain/${n}.jpg" loading="lazy" alt=""></button>`;
+  const big = n => `<button type="button" class="ex-tab-img" onclick="openExplain('${n}')" aria-label="פתח את האיור"><img src="${exSrc(n)}" loading="lazy" alt=""></button>`;
   return own ? explainCardN(own) + big(own) + all.filter(n => n !== own).map(explainCardN).join('')
     : `<div class="ex-tab-no">לקטע הזה אין איור משלו. האיורים של הדף:</div>${all.map(explainCardN).join('')}`;
 }
