@@ -1861,6 +1861,12 @@ try { if (sessionStorage.getItem('gemara:pomode3') !== '0' && localStorage.getIt
   .ed-vil .ed-w.ed-gm { font-size: 1.32em; line-height: 1; letter-spacing: -.02em; }   /* מתני׳ / גמ׳ — גדולות ומודגשות כמו בדף */
   .po-mg { position: absolute; pointer-events: none; border: 2.5px solid #c8a85a; border-radius: 5px; box-shadow: 0 0 0 1px rgba(0,0,0,.35); }
   .po-mbar { position: absolute; pointer-events: none; width: .7%; min-width: 3px; background: #5ea8e0; border-radius: 3px; }
+  /* סימון רק בלחיצה (gemara:pomk = tap): הדף נקי; הקשה על מילים / ״סמן״ מציגה רק את השלב הנבחר */
+  #photoOverlay.mk-tap #poWrap .po-hl:not(.on), #photoOverlay.mk-tap:not(.mk-show) #poWrap .po-hl { background: transparent !important; }
+  #photoOverlay.mk-tap:not(.mk-show) .po-mg, #photoOverlay.mk-tap:not(.mk-show) .po-mbar { display: none; }
+  #poMk { display: none; font: 700 13px 'Heebo', sans-serif; padding: 0 10px; width: auto; }
+  #photoOverlay.mk-tap #poMk { display: inline-flex; align-items: center; }
+  #photoOverlay.mk-tap.mk-show #poMk { background: var(--t-gold, #c8a85a); color: #0a0a0a; }
   .mg-chip { flex: none; font-size: 11.5px; font-weight: 800; padding: 2px 9px; border-radius: 99px; line-height: 1.5; }
   .mg-chip.m { background: rgba(94,168,224,.18); color: #8cc4ee; border: 1px solid rgba(94,168,224,.55); }
   .mg-chip.g { background: rgba(200,168,90,.16); color: #dcc078; border: 1px solid rgba(200,168,90,.55); }
@@ -2157,7 +2163,7 @@ try { if (sessionStorage.getItem('gemara:pomode3') !== '0' && localStorage.getIt
 </div>
 
 <script src="data/common.js?v=b760e2dd"></script>
-<script src="data/megillah/index.js?v=c7289bff"></script>
+<script src="data/megillah/index.js?v=fa4f9389"></script>
 <script src="loader.js?v=dce2eb08"></script>
 <script src="explain.js?v=221640a8"></script>
 <script>
@@ -2426,7 +2432,7 @@ function openPhoto(ref, box) {
   }
   ov.innerHTML = `<div class="po-bar">${PO.list.length ? poDafBtn(-1) : ''}<span class="po-pick" role="button" tabindex="0" onclick="openPicker(true)" onkeydown="if(event.key==='Enter')openPicker(true)" aria-label="בחר דף">${AMUD_NAME[ref]}${PO.list.length ? ` · קטע ${state.sceneIdx + 1}: ${(sc.title || '').replace(/<[^>]+>/g, '')}` : box ? ' · המקום מסומן' : ' · כל קטע ממוספר לפי הסצנה שמסבירה אותו'} <i aria-hidden="true">▾</i></span>${PO.list.length ? poDafBtn(1) : ''}${EDITION.has(ref) ? '<button type="button" class="ed-sw" onclick="edFromPhoto()" aria-label="המהדורה שלנו">מהדורה שלנו</button>' : ''}<button class="modal-close${PO.back ? ' po-back' : ''}" onclick="closePhoto()" aria-label="${PO.back ? 'חזרה לעץ' : 'סגור'}">${PO.back ? '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="2"/><circle cx="6" cy="19" r="2"/><circle cx="18" cy="19" r="2"/><circle cx="12" cy="19" r="2"/><path d="M12 7v10M12 12H6v5M12 12h6v5"/></svg> חזרה לעץ' : '✕'}</button></div>
     <div class="po-scroll" id="poScroll"><div class="po-wrap zoom" id="poWrap" style="${pageCrop(ref).wrap}"><div class="po-full" style="${pageCrop(ref).inner}"><img fetchpriority="high" src="${imgUrl(ref, 'full')}" alt="${AMUD_NAME[ref]}" width="900" height="1600" decoding="async">${marks}</div></div><div class="po-load" aria-live="polite">טוען את הדף…</div></div>
-    ${PO.list.length ? `<div class="po-call" id="poCall"></div><div class="po-nav"><button class="po-b" id="poPrev" aria-label="השלב הקודם">▶</button><div class="po-dots" id="poDots">${PO.list.map((x, k) => `<i class="hl-${x.role}" data-k="${k}"></i>`).join('')}</div><button class="po-b" id="poNext" aria-label="השלב הבא">◀</button><button class="po-b po-z" id="poZoom" aria-label="הגדלה"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg></button></div>`
+    ${PO.list.length ? `<div class="po-call" id="poCall"></div><div class="po-nav"><button class="po-b" id="poPrev" aria-label="השלב הקודם">▶</button><div class="po-dots" id="poDots">${PO.list.map((x, k) => `<i class="hl-${x.role}" data-k="${k}"></i>`).join('')}</div><button class="po-b" id="poNext" aria-label="השלב הבא">◀</button><button class="po-b" id="poMk" type="button" aria-label="הצג או הסתר את הסימון של השלב">סמן</button><button class="po-b po-z" id="poZoom" aria-label="הגדלה"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg></button></div>`
       : '<div class="po-hint">הקשה על התמונה: הגדלה / הקטנה</div>'}`;
   ov.classList.add('open');
   state.modal = 'photo';
@@ -2437,12 +2443,13 @@ function openPhoto(ref, box) {
     wrap.addEventListener('pointerdown', e => { PO.down = [e.clientX, e.clientY]; cancelAnimationFrame(PO.raf); });
     document.getElementById('poScroll').addEventListener('touchstart', () => cancelAnimationFrame(PO.raf), { passive: true });
     wrap.addEventListener('click', e => {
-      const h = e.target.closest('.po-hl'); if (h) { e.stopPropagation(); poSelect(+h.dataset.k); return; }
+      const h = e.target.closest('.po-hl'); if (h) { e.stopPropagation(); PO.reveal = true; poSelect(+h.dataset.k); return; }
       // הקשה על כל מקום אחר בדף: עוברים לקטע (ולשלב) שבמקום הזה — בלי לצאת מהדף המלא
       if (PO.pinched || (PO.down && Math.hypot(e.clientX - PO.down[0], e.clientY - PO.down[1]) > 10)) return;
       const im = wrap.querySelector('img'), r = im.getBoundingClientRect(); if (!r.width) return;
       const t = poHit(ref, (e.clientX - r.left) / r.width * 100, (e.clientY - r.top) / r.height * 100);
       if (!t) return;
+      PO.reveal = true;
       if (t.i === state.sceneIdx) { const k = PO.list.findIndex(x => x.bi === t.bi); if (k >= 0) poSelect(k); return; }
       const back = PO.back, sc2 = amudim[state.ref].scenes[t.i];
       state.sceneIdx = t.i; state.beat = 0; renderScenes(); focusBeat = t.bi;
@@ -2450,6 +2457,7 @@ function openPhoto(ref, box) {
       try { history.replaceState(null, '', `#${state.ref}-${t.i}`); } catch (er) {}
     });
     document.getElementById('poPrev').onclick = () => poStep(-1);
+    document.getElementById('poMk').onclick = e => { e.stopPropagation(); const o = document.getElementById('photoOverlay'); o.classList.toggle('mk-show'); if (o.classList.contains('mk-show')) poPulse(PO.cur, 0); };
     document.getElementById('poNext').onclick = () => poStep(1);
     document.getElementById('poDots').onclick = e => { const d = e.target.closest('i'); if (d) poSelect(+d.dataset.k); };
     document.getElementById('poZoom').onclick = () => { poZoomToggle(wrap); setTimeout(() => poSelect(PO.cur, true), 30); };
@@ -2545,6 +2553,9 @@ function poStep(d) {
 
 // ===== 🌳 עץ הקטע: בדף המלא, רק הצמתים של הקטע הזה (ומעליהם השאלה שהם עונים עליה) =====
 let stOpen = true; try { stOpen = localStorage.getItem('gemara:potree') !== '0'; } catch (e) {}
+// סימון בדף המלא: תמיד (ברירת מחדל) או רק בלחיצה — נזכר לכל האתר
+let poMkTap = false; try { poMkTap = localStorage.getItem('gemara:pomk') === 'tap'; } catch (e) {}
+const poMkLabel = () => poMkTap ? 'סימון: בלחיצה' : 'סימון: תמיד';
 function secTreeHTML(ref, si, curBi) {
   if (typeof TREE === 'undefined' || !TREE[ref] || typeof TREE_CX === 'undefined' || !TREE_CX[ref]) return '';
   let seq = 0; const all = [];
@@ -2585,7 +2596,7 @@ function poToolsHTML(ref, si, bi) {
   const tabs = [['tree', 'עץ הקטע', st], ...beatTabs(ref, si, bi)].filter(t => t[2]);
   if (!tabs.length) return '';
   const on = tabs.some(t => t[0] === dockTab) ? dockTab : (tabs.some(t => t[0] === 'tree') ? 'tree' : tabs[0][0]);
-  return `<div class="po-tools"><div class="dock-tabs po-tabs" role="tablist"><button type="button" class="dock-tab po-mode-off" aria-label="חזרה לתצוגה הרגילה">תצוגה רגילה</button>${tabs.map(([id, lb]) => `<button type="button" role="tab" class="dock-tab po-tab${id === on ? ' on' : ''}${id === 'ww' || id === 'tree' ? ' w2' : ''}" data-pt="${id}" aria-selected="${id === on}">${lb}</button>`).join('')}</div>
+  return `<div class="po-tools"><div class="dock-tabs po-tabs" role="tablist"><button type="button" class="dock-tab po-mode-off" aria-label="חזרה לתצוגה הרגילה">תצוגה רגילה</button><button type="button" class="dock-tab po-mode-off po-mk-sw" aria-pressed="${poMkTap}" aria-label="החלפה בין סימון תמיד לסימון רק בלחיצה">${poMkLabel()}</button>${tabs.map(([id, lb]) => `<button type="button" role="tab" class="dock-tab po-tab${id === on ? ' on' : ''}${id === 'ww' || id === 'tree' ? ' w2' : ''}" data-pt="${id}" aria-selected="${id === on}">${lb}</button>`).join('')}</div>
     ${tabs.map(([id, , body]) => `<div class="po-pane dock-body${id === on ? ' on' : ''}" data-pt="${id}" role="tabpanel">${body}</div>`).join('')}</div>`;
 }
 document.addEventListener('click', e => {
@@ -2622,6 +2633,7 @@ function poSelect(k, instant) {
   if (x.bi != null) { focusBeat = x.bi; try { trackPlace(); } catch (e) {} }   // לזכור את השלב גם בדף המלא
   wrap.querySelectorAll('.po-hl').forEach(h => h.classList.toggle('on', +h.dataset.k === k));
   wrap.classList.add('has-sel');
+  { const o = document.getElementById('photoOverlay'); o.classList.toggle('mk-tap', poMkTap); o.classList.toggle('mk-show', !!PO.reveal); PO.reveal = false; }
   document.querySelectorAll('#poDots i').forEach((d, j) => d.classList.toggle('on', j === k));
   { // בקצה הקטע: הכפתור ממשיך לקטע הבא/הקודם בלי לצאת מהדף המלא
     const pv = document.getElementById('poPrev'), nx = document.getElementById('poNext');
@@ -2672,6 +2684,7 @@ function poSelect(k, instant) {
 function poPulse(k, delay) {
   clearTimeout(PO.pt); document.querySelectorAll('.po-pulse').forEach(e => e.remove());
   if (document.documentElement.classList.contains('p-rm') || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
+  { const o = document.getElementById('photoOverlay'); if (o && o.classList.contains('mk-tap') && !o.classList.contains('mk-show')) return; }
   PO.pt = setTimeout(() => {
     const wrap = document.getElementById('poWrap'); if (!wrap || PO.cur !== k) return;
     const full = wrap.querySelector('.po-full'), img = full && full.querySelector('img'); if (!img || !img.naturalWidth) return;
@@ -3777,6 +3790,9 @@ function dockUpdate(force) {
 }
 document.addEventListener('click', e => {
   if (e.target.closest('.dock-mode')) { setPoMode(true); poModeOpen(); return; }
+  if (e.target.closest('.po-mk-sw')) { e.stopPropagation(); poMkTap = !poMkTap; try { localStorage.setItem('gemara:pomk', poMkTap ? 'tap' : 'all'); } catch (er) {}
+    document.querySelectorAll('.po-mk-sw').forEach(b => { b.textContent = poMkLabel(); b.setAttribute('aria-pressed', poMkTap); });
+    const o = document.getElementById('photoOverlay'); if (o) { o.classList.toggle('mk-tap', poMkTap); o.classList.remove('mk-show'); } return; }
   if (e.target.closest('.po-mode-off')) { e.stopPropagation(); closePhoto(); return; }
   const b = e.target.closest('.dock-tab');
   if (b && !b.disabled) { dockTab = b.classList.contains('on') ? '' : b.dataset.dk; toolSave(); dockUpdate(true); const p = document.getElementById('dockPane'); if (p) p.scrollTop = 0; return; }
