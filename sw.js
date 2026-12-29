@@ -4,7 +4,7 @@
 // שינוי גדול במבנה? מעלים את VERSION.
 // צילומי הדפים נשמרים במטמון קבוע (IMG) שלא נמחק בעדכון — כל צילום נשמר לפי הגרסה שלו (?i=), כך שצילום שהוחלף נטען מחדש ממילא.
 // (לפני כן כל עדכון של האתר מחק את כל הצילומים מהטלפון, והדף המלא נטען שוב מהרשת.)
-const VERSION = 'v182', IMG = 'img-keep';
+const VERSION = 'v183', IMG = 'img-keep';
 const CORE = ['./', 'index.html', 'taanit.html', 'tree.html', 'words.html', 'hitbodedut.html', 'theme.css', 'vip.css', 'prefs.js', 'loader.js', 'explain.js', 'fonts/gm2.ttf',
   'data/common.js', 'data/taanit/index.js', 'data/taanit/words.js', 'manifest.webmanifest', 'icons/icon-192.png',
   // מסכת מגילה (על הצילום של הדף עצמו)
@@ -30,8 +30,9 @@ self.addEventListener('fetch', e => {
     // צילום עם גרסה (?i=...): רק העותק של אותה גרסה. צילום שהוחלף מקבל גרסה חדשה — ולכן נטען מהרשת ולא מהשמור הישן
     const ver = u.searchParams.get('i'), key = u.origin + u.pathname + (ver ? '?i=' + ver : '');
     e.respondWith(caches.open(IMG).then(async c => {
-      const hit = await c.match(key);
-      const net = fetch(r).then(res => { if (res.ok) c.put(new Request(key), res.clone()); return res; })
+      // ?r=... = ניסיון חוזר אחרי צילום שלא נטען / הוצג לבן: לא מהשמור (אולי העותק שם פגום) — מהרשת, ומחליפים את השמור
+      const retry = u.searchParams.has('r'), hit = retry ? null : await c.match(key);
+      const net = fetch(retry ? new Request(r.url, { cache: 'reload' }) : r).then(res => { if (res.ok && /^image\//.test(res.headers.get('content-type') || '')) c.put(new Request(key), res.clone()); return res; })
         .catch(() => hit || caches.match(r, { ignoreSearch: true }).then(m => m || Response.error()));
       return hit || net;
     }));
